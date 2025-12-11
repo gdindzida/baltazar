@@ -74,6 +74,9 @@ def main() -> None:
     print("      Checks: '-check-name'")
     print()
 
+    if count > 0:
+        sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

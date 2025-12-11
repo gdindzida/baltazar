@@ -53,7 +53,7 @@ def list_baltazar_binaries(config: str):
 
     return matched
 
-def configure_builds(args):
+def configure_builds(args: argparse.Namespace):
     if args.config == "all":
 
         cmd = CONFIGURE_COMMANDS_MAP["debug"]
@@ -80,7 +80,7 @@ def configure_builds(args):
         print("running command: "+cmd)
         subprocess.run(cmd, shell=True)
 
-def if_configured(args):
+def if_configured(args: argparse.Namespace):
     print("checking if configured")
     if args.config == "all":
         if (not os.path.isdir("build-debug")) or (not os.path.isdir("build-release")):
@@ -93,7 +93,7 @@ def if_configured(args):
         else:
             return True
 
-def build_targets(args):
+def build_targets(args: argparse.Namespace):
     if args.config == "all":
         if args.target:
             print("WARNING: using target for config=all is redundant.")
@@ -120,7 +120,7 @@ def build_targets(args):
         print("running command: "+cmd)
         subprocess.run(cmd, shell=True)
 
-def run_targets(args):
+def run_targets(args: argparse.Namespace):
     if args.config == "all":
         print("ERROR: It is not allowed to run both configs at the same time!")
         sys.exit(1)
@@ -142,7 +142,7 @@ def run_targets(args):
             print("ERROR: binary doesn't exist!")
             sys.exit(1)
 
-def test_targets(args):
+def test_targets(args: argparse.Namespace):
     binaries = list_baltazar_binaries("debug") 
 
     filtered = [s for s in binaries if str(s).endswith("_test")]
@@ -228,7 +228,10 @@ def main():
         subprocess.run(["mkdir", "-p", "temp"], text=True)
         subprocess.run(["touch", "temp/tidy.log"], text=True)
         subprocess.run(["./scripts/run_clang_tidy.sh"], text=True)
-        subprocess.run(["/usr/bin/python3", "scripts/analyze_clang_tidy_log.py", "temp/tidy.log"], text=True)
+        proc = subprocess.run(["/usr/bin/python3", "scripts/analyze_clang_tidy_log.py", "temp/tidy.log"], text=True)
+
+        print("Return code: "+str(proc.returncode))
+        sys.exit(proc.returncode)
                 
 
 
