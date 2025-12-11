@@ -6,17 +6,18 @@
 #include "../thread_pool/thread_pool.hpp"
 #include <array>
 #include <atomic>
-#include <ostream>
 
-namespace baltazar {
-namespace core {
+#ifdef PROFILELOG
+#include <chrono>
+#endif
+namespace baltazar::core {
 
 template <typename ProfilerType = NullProfiler> class ParallelCoreRunner {
 public:
-  ParallelCoreRunner(std::ofstream *s = nullptr, bool profilerOn = false)
-      : m_profiler(*s, profilerOn) {
+  ParallelCoreRunner(std::ofstream *stream = nullptr, bool profilerOn = false)
+      : m_profiler(*stream, profilerOn) {
     if constexpr (!std::is_same_v<std::decay_t<ProfilerType>, NullProfiler>) {
-      assert(s != nullptr && "Profiler object provided is null.");
+      assert(stream != nullptr && "Profiler object provided is null.");
     }
   }
 
@@ -59,7 +60,8 @@ public:
           tPool.tryGetNextDoneTask();
 
       while (doneJob.has_value()) {
-        dag::INode *doneNode = static_cast<dag::INode *>(doneJob.value()._task);
+        dag::INode *doneNode =
+            dynamic_cast<dag::INode *>(doneJob.value()._task);
         doneNode->setDone();
         doneFlags[doneJob.value()._id] = true;
         numberOfTasksDone++;
@@ -153,9 +155,8 @@ private:
   ProfilerType m_profiler;
 };
 
-ParallelCoreRunner()->ParallelCoreRunner<NullProfiler>;
+ParallelCoreRunner() -> ParallelCoreRunner<NullProfiler>;
 
-} // namespace core
-} // namespace baltazar
+} // namespace baltazar::core
 
 #endif // BALTAZAR_CORE_PARALLEL_HPP

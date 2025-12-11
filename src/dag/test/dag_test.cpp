@@ -1,38 +1,34 @@
 #include "../dag.hpp"
-#include "gtest/gtest.h"
 #include <array>
-#include <functional>
 #include <gtest/gtest.h>
-#include <ostream>
-#include <vector>
 
 namespace baltazar {
 
 class TaskA {
 public:
-  double operator()(int a, float b) {
-    return static_cast<double>(a) + static_cast<double>(b);
+  double operator()(int firstInput, float secondInput) {
+    return static_cast<double>(firstInput) + static_cast<double>(secondInput);
   }
 };
 
 class TaskB {
 public:
-  TaskB(int a) : m_a(a) {}
+  TaskB(int input) : m_value(input) {}
 
-  int operator()() { return m_a; }
+  int operator()() const { return m_value; }
 
 private:
-  int m_a;
+  int m_value;
 };
 
 class TaskC {
 public:
-  TaskC(float a) : m_a(a) {}
+  TaskC(float input) : m_value(input) {}
 
-  float operator()() { return m_a; }
+  float operator()() const { return m_value; }
 
 private:
-  float m_a;
+  float m_value;
 };
 
 struct MyDataType {
@@ -42,21 +38,25 @@ struct MyDataType {
 
 class TaskD {
 public:
-  std::array<int, 2> operator()(MyDataType a, std::string s) {
-    assert(s == "mystring");
-    return {a.someNum, a.someOtherNum};
+  std::array<int, 2> operator()(MyDataType firstInput,
+                                // NOLINTNEXTLINE
+                                std::string secondInput) {
+    assert(secondInput == "mystring");
+    return {firstInput.someNum, firstInput.someOtherNum};
   }
 };
 
 class TaskE {
 public:
-  TaskE(int a, int b) : m_a(a), m_b(b) {}
+  // NOLINTNEXTLINE
+  TaskE(int firstInput, int secondInput)
+      : m_firstValue(firstInput), m_secondValue(secondInput) {}
 
-  MyDataType operator()() { return {m_a, m_b}; }
+  MyDataType operator()() { return {m_firstValue, m_secondValue}; }
 
 private:
-  int m_a;
-  int m_b;
+  int m_firstValue;
+  int m_secondValue;
 };
 
 class TaskF {
@@ -66,27 +66,30 @@ public:
 
 class TaskG {
 public:
-  double operator()(double a, std::array<int, 2> b) {
-    return a + static_cast<double>(b[0] + b[1]);
+  double operator()(double firstInput, std::array<int, 2> secondInput) {
+    return firstInput + static_cast<double>(secondInput[0] + secondInput[1]);
   }
 
 private:
 };
 
-std::map<std::string, size_t> indexMap{
+const std::map<std::string, size_t> indexMap{
     {"nodeA", 3},  {"nodeB", 5}, {"nodeC", 2}, {"nodeD", 13},
     {"nodeE", 15}, {"nodeF", 9}, {"nodeG", 33}};
 
 TEST(DagTest, ConnectFewNodesAndRunThem) {
   // Arrange
+  const int inputB = 2;
+  const float inputC = 3.F;
+
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
 
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
@@ -111,8 +114,8 @@ TEST(DagTest, ConnectFewNodesAndRunThemButOneDepIsNull) {
   TaskB taskB{2};
 
   // Act & Assert
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
 
   nodeA.setDependencyAt<0>(nodeB);
 
@@ -123,14 +126,17 @@ TEST(DagTest, ConnectFewNodesAndRunThemButOneDepIsNull) {
 
 TEST(DagTest, ConnectFewNodesAndRunThemButDepIsNotDone) {
   // Arrange
+  const int inputB = 2;
+  const float inputC = 3.F;
+
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
 
   // Act & Assert
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
 
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
@@ -148,9 +154,9 @@ TEST(DagTest, ConnectFewNodesAndRunThemNonConvertibleTypes) {
   TaskF taskF;
 
   // Act
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
 
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
@@ -175,36 +181,40 @@ TEST(DagTest, ConnectFewNodesAndRunThemNonConvertibleTypes) {
 
 TEST(DagTest, CreateGraphAndGetSortedTasks) {
   // Arrange
-  const std::array<size_t, 7> names{indexMap["nodeB"], indexMap["nodeC"],
-                                    indexMap["nodeA"], indexMap["nodeE"],
-                                    indexMap["nodeF"], indexMap["nodeD"],
-                                    indexMap["nodeG"]};
+  const int inputB = 2;
+  const float inputC = 3.F;
+
+  const std::array<size_t, 7> names{indexMap.at("nodeB"), indexMap.at("nodeC"),
+                                    indexMap.at("nodeA"), indexMap.at("nodeE"),
+                                    indexMap.at("nodeF"), indexMap.at("nodeD"),
+                                    indexMap.at("nodeG")};
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
   TaskE taskE{2, 3};
   TaskF taskF;
   TaskG taskG;
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
 
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
 
-  dag::Node<2, TaskG> nodeG{taskG, indexMap["nodeG"]};
+  dag::Node<2, TaskG> nodeG{taskG, indexMap.at("nodeG")};
   nodeG.setDependencyAt<0>(nodeA);
   nodeG.setDependencyAt<1>(nodeD);
 
-  dag::NodeList<7> nodeList;
+  const size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList;
 
   nodeList.addNode(&nodeA);
   nodeList.addNode(&nodeB);
@@ -218,7 +228,8 @@ TEST(DagTest, CreateGraphAndGetSortedTasks) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto node = nodeList.getNodeAt(i);
+    auto *node = nodeList.getNodeAt(i);
+    // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
     //           << nodeList.getNodeAt(i)->getDepth() << std::endl;
@@ -227,36 +238,40 @@ TEST(DagTest, CreateGraphAndGetSortedTasks) {
 
 TEST(DagTest, CreateGraphAndGetSortedTasksPerDepth) {
   // Arrange
-  const std::array<size_t, 7> names{indexMap["nodeB"], indexMap["nodeC"],
-                                    indexMap["nodeE"], indexMap["nodeF"],
-                                    indexMap["nodeA"], indexMap["nodeD"],
-                                    indexMap["nodeG"]};
+  const int inputB = 2;
+  const float inputC = 3.F;
+
+  const std::array<size_t, 7> names{indexMap.at("nodeB"), indexMap.at("nodeC"),
+                                    indexMap.at("nodeE"), indexMap.at("nodeF"),
+                                    indexMap.at("nodeA"), indexMap.at("nodeD"),
+                                    indexMap.at("nodeG")};
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
   TaskE taskE{2, 3};
   TaskF taskF;
   TaskG taskG;
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
 
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
 
-  dag::Node<2, TaskG> nodeG{taskG, indexMap["nodeG"]};
+  dag::Node<2, TaskG> nodeG{taskG, indexMap.at("nodeG")};
   nodeG.setDependencyAt<0>(nodeA);
   nodeG.setDependencyAt<1>(nodeD);
 
-  dag::NodeList<7> nodeList;
+  const size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList;
 
   nodeList.addNode(&nodeA);
   nodeList.addNode(&nodeB);
@@ -270,7 +285,8 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerDepth) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto node = nodeList.getNodeAt(i);
+    auto *node = nodeList.getNodeAt(i);
+    // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
     //           << nodeList.getNodeAt(i)->getDepth() << std::endl;
@@ -279,43 +295,50 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerDepth) {
 
 TEST(DagTest, CreateGraphAndGetSortedTasksPerPriority) {
   // Arrange
-  const std::array<size_t, 7> names{indexMap["nodeF"], indexMap["nodeE"],
-                                    indexMap["nodeD"], indexMap["nodeG"],
-                                    indexMap["nodeC"], indexMap["nodeB"],
-                                    indexMap["nodeA"]};
+  const int inputB = 2;
+  const float inputC = 3.F;
+
+  const std::array<size_t, 7> names{indexMap.at("nodeF"), indexMap.at("nodeE"),
+                                    indexMap.at("nodeD"), indexMap.at("nodeG"),
+                                    indexMap.at("nodeC"), indexMap.at("nodeB"),
+                                    indexMap.at("nodeA")};
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
   TaskE taskE{2, 3};
   TaskF taskF;
   TaskG taskG;
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
   nodeA.setPriority(1);
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
   nodeB.setPriority(2);
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
   nodeC.setPriority(3);
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
 
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  // NOLINTNEXTLINE
   nodeD.setPriority(6);
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  // NOLINTNEXTLINE
   nodeE.setPriority(7);
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
+  // NOLINTNEXTLINE
   nodeF.setPriority(9);
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
 
-  dag::Node<2, TaskG> nodeG{taskG, indexMap["nodeG"]};
+  dag::Node<2, TaskG> nodeG{taskG, indexMap.at("nodeG")};
   nodeG.setPriority(4);
   nodeG.setDependencyAt<0>(nodeA);
   nodeG.setDependencyAt<1>(nodeD);
 
-  dag::NodeList<7> nodeList;
+  const size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList;
 
   nodeList.addNode(&nodeA);
   nodeList.addNode(&nodeB);
@@ -329,7 +352,8 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerPriority) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto node = nodeList.getNodeAt(i);
+    auto *node = nodeList.getNodeAt(i);
+    // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
     //           << nodeList.getNodeAt(i)->getPriority() << std::endl;
@@ -338,43 +362,52 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerPriority) {
 
 TEST(DagTest, CreateGraphAndGetSortedTasksPerDepthOrPriority) {
   // Arrange
-  const std::array<size_t, 7> names{indexMap["nodeB"], indexMap["nodeF"],
-                                    indexMap["nodeE"], indexMap["nodeC"],
-                                    indexMap["nodeA"], indexMap["nodeD"],
-                                    indexMap["nodeG"]};
+  const int inputB = 2;
+  const float inputC = 3.F;
+
+  const std::array<size_t, 7> names{indexMap.at("nodeB"), indexMap.at("nodeF"),
+                                    indexMap.at("nodeE"), indexMap.at("nodeC"),
+                                    indexMap.at("nodeA"), indexMap.at("nodeD"),
+                                    indexMap.at("nodeG")};
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
   TaskE taskE{2, 3};
   TaskF taskF;
   TaskG taskG;
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  // NOLINTNEXTLINE
   nodeA.setPriority(10);
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  // NOLINTNEXTLINE
   nodeB.setPriority(20);
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
   nodeC.setPriority(3);
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
 
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  // NOLINTNEXTLINE
   nodeD.setPriority(6);
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  // NOLINTNEXTLINE
   nodeE.setPriority(7);
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
+  // NOLINTNEXTLINE
   nodeF.setPriority(9);
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
 
-  dag::Node<2, TaskG> nodeG{taskG, indexMap["nodeG"]};
+  dag::Node<2, TaskG> nodeG{taskG, indexMap.at("nodeG")};
   nodeG.setPriority(4);
   nodeG.setDependencyAt<0>(nodeA);
   nodeG.setDependencyAt<1>(nodeD);
 
-  dag::NodeList<7> nodeList;
+  const size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList;
 
   nodeList.addNode(&nodeA);
   nodeList.addNode(&nodeB);
@@ -388,7 +421,8 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerDepthOrPriority) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto node = nodeList.getNodeAt(i);
+    auto *node = nodeList.getNodeAt(i);
+    // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
     //           << nodeList.getNodeAt(i)->getDepth() << ", "
@@ -398,43 +432,52 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerDepthOrPriority) {
 
 TEST(DagTest, CreateGraphAndGetSortedTasksPerCustomPriority) {
   // Arrange
-  const std::array<size_t, 7> names{indexMap["nodeC"], indexMap["nodeG"],
-                                    indexMap["nodeD"], indexMap["nodeE"],
-                                    indexMap["nodeF"], indexMap["nodeA"],
-                                    indexMap["nodeB"]};
+  const int inputB = 2;
+  const float inputC = 3.F;
+
+  const std::array<size_t, 7> names{indexMap.at("nodeC"), indexMap.at("nodeG"),
+                                    indexMap.at("nodeD"), indexMap.at("nodeE"),
+                                    indexMap.at("nodeF"), indexMap.at("nodeA"),
+                                    indexMap.at("nodeB")};
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
   TaskE taskE{2, 3};
   TaskF taskF;
   TaskG taskG;
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  // NOLINTNEXTLINE
   nodeA.setPriority(10);
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  // NOLINTNEXTLINE
   nodeB.setPriority(20);
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
   nodeC.setPriority(3);
   nodeA.setDependencyAt<0>(nodeB);
   nodeA.setDependencyAt<1>(nodeC);
 
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  // NOLINTNEXTLINE
   nodeD.setPriority(6);
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  // NOLINTNEXTLINE
   nodeE.setPriority(7);
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
+  // NOLINTNEXTLINE
   nodeF.setPriority(9);
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
 
-  dag::Node<2, TaskG> nodeG{taskG, indexMap["nodeG"]};
+  dag::Node<2, TaskG> nodeG{taskG, indexMap.at("nodeG")};
   nodeG.setPriority(4);
   nodeG.setDependencyAt<0>(nodeA);
   nodeG.setDependencyAt<1>(nodeD);
 
-  dag::NodeList<7> nodeList;
+  constexpr size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList;
 
   nodeList.addNode(&nodeA);
   nodeList.addNode(&nodeB);
@@ -445,13 +488,14 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerCustomPriority) {
   nodeList.addNode(&nodeG);
 
   nodeList.sortNodes(dag::SortType::CustomPriority,
-                     [](const dag::INode *a, const dag::INode *b) {
-                       return b->getPriority() > a->getPriority();
+                     [](const dag::INode *first, const dag::INode *second) {
+                       return second->getPriority() > first->getPriority();
                      });
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto node = nodeList.getNodeAt(i);
+    auto *node = nodeList.getNodeAt(i);
+    // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
     //           << nodeList.getNodeAt(i)->getDepth() << ", "
@@ -464,40 +508,49 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerCustomPriority) {
 
 TEST(DagTest, DetectsCycle) {
   // Arrange
+  const int inputB = 2;
+  const float inputC = 3.F;
+
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
   TaskE taskE{2, 3};
   TaskF taskF;
   TaskG taskG;
 
   // Act
-  dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
+  dag::Node<2, TaskA> nodeA{taskA, indexMap.at("nodeA")};
+  // NOLINTNEXTLINE
   nodeA.setPriority(10);
-  dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  dag::Node<0, TaskB> nodeB{taskB, indexMap.at("nodeB")};
+  // NOLINTNEXTLINE
   nodeB.setPriority(20);
-  dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
+  dag::Node<0, TaskC> nodeC{taskC, indexMap.at("nodeC")};
   nodeC.setPriority(3);
   nodeA.setDependencyAt<0>(nodeB);
 
-  dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
+  dag::Node<2, TaskD> nodeD{taskD, indexMap.at("nodeD")};
+  // NOLINTNEXTLINE
   nodeD.setPriority(6);
-  dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
+  dag::Node<0, TaskE> nodeE{taskE, indexMap.at("nodeE")};
+  // NOLINTNEXTLINE
   nodeE.setPriority(7);
-  dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  dag::Node<0, TaskF> nodeF{taskF, indexMap.at("nodeF")};
+  // NOLINTNEXTLINE
   nodeF.setPriority(9);
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
 
-  dag::Node<2, TaskG> nodeG{taskG, indexMap["nodeG"]};
+  dag::Node<2, TaskG> nodeG{taskG, indexMap.at("nodeG")};
   nodeG.setPriority(4);
   nodeG.setDependencyAt<0>(nodeA);
   nodeG.setDependencyAt<1>(nodeD);
 
   nodeA.setDependencyAt<1>(nodeG);
 
-  dag::NodeList<7> nodeList;
+  const size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList;
   nodeList.addNode(&nodeA);
   nodeList.addNode(&nodeB);
   nodeList.addNode(&nodeC);

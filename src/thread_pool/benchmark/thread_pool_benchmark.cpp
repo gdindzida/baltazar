@@ -18,9 +18,10 @@ struct BenchmarkData {
   int _jitterMilliseconds;
 };
 
+// NOLINTNEXTLINE
 int waitRandom(const int baseMs, const int jitterMs) {
-  std::random_device rd;
-  std::mt19937 gen(rd());
+  std::random_device randomDevice;
+  std::mt19937 gen(static_cast<int>(randomDevice()));
   std::uniform_int_distribution dist(0, jitterMs);
 
   const int delay = baseMs + dist(gen);
@@ -33,10 +34,10 @@ int waitRandom(const int baseMs, const int jitterMs) {
 class TestThreadTask final : public threadPool::IThreadTask {
 public:
   explicit TestThreadTask(void *ctx, size_t identifier)
-      : m_context(ctx), m_identifier(identifier){};
+      : m_context(ctx), m_identifier(identifier) {};
 
   // NOLINTNEXTLINE
-  ~TestThreadTask() override{};
+  ~TestThreadTask() override {};
 
   void run() const override { helperTaskFunction(m_context); }
   size_t getIdentifier() const override { return m_identifier; }
@@ -65,10 +66,12 @@ static void BM_RunSerial(benchmark::State &state) {
     return 0;
   };
 
+  // NOLINTNEXTLINE
   for (auto _ : state) {
     benchmark::DoNotOptimize(myFunc());
   }
 }
+// NOLINTNEXTLINE
 BENCHMARK(BM_RunSerial)
     ->Unit(benchmark::kMillisecond)
     ->Iterations(numberOfIterations);
@@ -80,7 +83,8 @@ static void BM_RunParallel(benchmark::State &state) {
 
   auto myFunc = [&tpool] {
     BenchmarkData data{baseMilliseconds, jitterMilliseconds};
-    TestThreadTask task{&data, 13};
+    const int threadId = 13;
+    TestThreadTask task{&data, threadId};
 
     for (int i = 0; i < numberOfTasks; i++) {
       tpool.scheduleTask({&task, 0, false});
@@ -95,10 +99,12 @@ static void BM_RunParallel(benchmark::State &state) {
     benchmark::DoNotOptimize(myFunc());
   }
 }
+// NOLINTNEXTLINE
 BENCHMARK(BM_RunParallel)
     ->Unit(benchmark::kMillisecond)
     ->Iterations(numberOfIterations);
 
 } // namespace baltazar
 
+// NOLINTNEXTLINE
 BENCHMARK_MAIN();

@@ -150,6 +150,7 @@ To build and test replace "test" with "build_and_test".
         - select platforms to test
         - run build, test, benchmarks and examples on each 
     - DAG visualisation 
+        - if input parameter is reference strip the reference
         - implement read and write to yaml functions 
         - write python script for yaml visualisation 
 

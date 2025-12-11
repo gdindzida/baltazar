@@ -3,22 +3,22 @@
 
 #include "../core/profiling.hpp"
 #include "../dag/dag.hpp"
-#include <array>
 #include <atomic>
 #include <cassert>
-#include <chrono>
-#include <ostream>
 #include <type_traits>
 
-namespace baltazar {
-namespace core {
+#ifdef PROFILELOG
+#include <chrono>
+#endif
+
+namespace baltazar::core {
 
 template <typename PROFILER_TYPE = NullProfiler> class SerialCoreRunner {
 public:
-  SerialCoreRunner(std::ofstream *s = nullptr, bool profilerOn = false)
-      : m_profiler(*s, profilerOn) {
+  SerialCoreRunner(std::ofstream *stream = nullptr, bool profilerOn = false)
+      : m_profiler(*stream, profilerOn) {
     if constexpr (!std::is_same_v<std::decay_t<PROFILER_TYPE>, NullProfiler>) {
-      assert(s != nullptr && "Profiler object provided is null.");
+      assert(stream != nullptr && "Profiler object provided is null.");
     }
   }
 
@@ -121,9 +121,8 @@ private:
   PROFILER_TYPE m_profiler;
 };
 
-SerialCoreRunner()->SerialCoreRunner<NullProfiler>;
+SerialCoreRunner() -> SerialCoreRunner<NullProfiler>;
 
-} // namespace core
-} // namespace baltazar
+} // namespace baltazar::core
 
 #endif // BALTAZAR_CORE_SERIAL_HPP

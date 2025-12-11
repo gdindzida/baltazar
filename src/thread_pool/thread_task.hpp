@@ -1,11 +1,13 @@
 #ifndef BALTAZAR_THREAD_TASK_HPP
 #define BALTAZAR_THREAD_TASK_HPP
 
-#include <chrono>
 #include <cstddef>
 
-namespace baltazar {
-namespace threadPool {
+#ifdef PROFILELOG
+#include <chrono>
+#endif
+
+namespace baltazar::threadPool {
 
 class IThreadTask {
 public:
@@ -40,7 +42,6 @@ struct ThreadJob {
 
 const NullThreadTask nullThreadTask{};
 
-} // namespace threadPool
-} // namespace baltazar
+} // namespace baltazar::threadPool
 
 #endif // BALTAZAR_THREAD_TASK_HPP

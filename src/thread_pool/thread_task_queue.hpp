@@ -7,8 +7,7 @@
 #include <array>
 #include <cstdio>
 
-namespace baltazar {
-namespace threadPool {
+namespace baltazar::threadPool {
 template <size_t MAX_TASKS> class TaskQueue {
   std::array<ThreadJob, MAX_TASKS> m_tasks{};
   size_t m_head = 0UL;
@@ -46,7 +45,6 @@ public:
 
   size_t size() const { return m_size; }
 };
-} // namespace threadPool
-} // namespace baltazar
+} // namespace baltazar::threadPool
 
 #endif // BALTAZAR_TASK_QUEUE_HPP

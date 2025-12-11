@@ -59,14 +59,14 @@ public:
       std::conditional_t<std::is_void_v<Output>, struct Empty, Output>;
   static constexpr size_t argsSize = Traits::ArgsSize;
 
-  Node(const FUNCTOR &f, size_t identifer)
-      : m_functor(f), m_identifier(identifer) {
+  Node(const FUNCTOR &functor, size_t identifer)
+      : m_functor(functor), m_identifier(identifer) {
     for (int i = 0; i < NUM_OF_DEPS; i++) {
       m_deps[i] = nullptr;
     }
   }
 
-  Node(FUNCTOR &&f, size_t identifer) : m_functor(f), m_identifier(identifer) {
+  Node(FUNCTOR &&functor, size_t identifer) : m_functor(functor), m_identifier(identifer) {
     for (int i = 0; i < NUM_OF_DEPS; i++) {
       m_deps[i] = nullptr;
     }
@@ -206,7 +206,7 @@ enum class SortType {
 
 template <size_t NUM_OF_NODES> class NodeList {
 public:
-  NodeList() {}
+  NodeList() = default;
 
   void addNode(INode *node) {
     assert(m_size < NUM_OF_NODES && "Index out of bounds!");
@@ -235,25 +235,25 @@ public:
 
     if (sortType == SortType::Depth) {
       std::sort(sortedNodes.begin(), sortedNodes.end(),
-                [](const INode *a, const INode *b) {
-                  return a->getDepth() < b->getDepth();
+                [](const INode *nodeA, const INode *nodeB) {
+                  return nodeA->getDepth() < nodeB->getDepth();
                 });
     }
 
     if (sortType == SortType::Priority) {
       std::sort(sortedNodes.begin(), sortedNodes.end(),
-                [](const INode *a, const INode *b) {
-                  return a->getPriority() > b->getPriority();
+                [](const INode *nodeA, const INode *nodeB) {
+                  return nodeA->getPriority() > nodeB->getPriority();
                 });
     }
 
     if (sortType == SortType::DepthOrPriority) {
       std::sort(sortedNodes.begin(), sortedNodes.end(),
-                [](const INode *a, const INode *b) {
-                  if (a->getDepth() != b->getDepth()) {
-                    return a->getDepth() < b->getDepth();
+                [](const INode *nodeA, const INode *nodeB) {
+                  if (nodeA->getDepth() != nodeB->getDepth()) {
+                    return nodeA->getDepth() < nodeB->getDepth();
                   }
-                  return a->getPriority() > b->getPriority();
+                  return nodeA->getPriority() > nodeB->getPriority();
                 });
     }
 

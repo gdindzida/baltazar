@@ -7,16 +7,12 @@
 
 #include <atomic>
 #include <cassert>
-#include <chrono>
 #include <condition_variable>
 #include <cstddef>
-#include <iostream>
 #include <mutex>
-#include <optional>
 #include <thread>
 
-namespace baltazar {
-namespace threadPool {
+namespace baltazar::threadPool {
 
 template <size_t THREAD_NUM, size_t MAX_QUEUE_SIZE> class ThreadPool {
   std::array<std::thread, THREAD_NUM> m_threads;
@@ -103,9 +99,9 @@ public:
   ~ThreadPool() {
     this->shutdown();
 
-    for (auto &th : m_threads) {
-      if (th.joinable()) {
-        th.join();
+    for (auto &thread : m_threads) {
+      if (thread.joinable()) {
+        thread.join();
       }
     }
   }
@@ -235,7 +231,6 @@ public:
     m_addTaskCv.notify_all();
   }
 };
-} // namespace threadPool
-} // namespace baltazar
+} // namespace baltazar::threadPool
 
 #endif // BALTAZAR_THREAD_POOL_HPP

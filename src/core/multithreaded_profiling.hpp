@@ -5,20 +5,18 @@
 #include "profiling.hpp"
 #include <atomic>
 #include <cassert>
-#include <chrono>
 #include <condition_variable>
 #include <fstream>
 #include <mutex>
 #include <thread>
 
-namespace baltazar {
-namespace core {
+namespace baltazar::core {
 
 template <size_t QUEUE_SIZE>
 class MultiThreadedCoreProfiler : public ICoreProfiler {
 public:
-  MultiThreadedCoreProfiler(std::ofstream &s, bool isOn)
-      : m_out(s),
+  MultiThreadedCoreProfiler(std::ofstream &stream, bool isOn)
+      : m_out(stream),
         m_loggingThread(&MultiThreadedCoreProfiler<QUEUE_SIZE>::processQueue,
                         this),
         m_on(isOn) {}
@@ -59,14 +57,14 @@ public:
   }
 
   void logWave(microsecs waveTime, size_t waveNumber) override {
-    std::lock_guard lg{m_mtx};
+    std::lock_guard lockGuard{m_mtx};
     logWaveFunction(m_out, waveNumber, waveTime);
   }
 
   void logRun(microsecs runTime) override { logRunFunction(m_out, runTime); }
 
   void logCustomDiff(microsecs totalTime, size_t customIdentifier) override {
-    std::lock_guard lg{m_mtx};
+    std::lock_guard lockGuard{m_mtx};
     logCustomDurationFunction(m_out, customIdentifier, totalTime);
   }
 
@@ -102,7 +100,6 @@ private:
   std::atomic<bool> m_on;
 };
 
-} // namespace core
-} // namespace baltazar
+} // namespace baltazar::core
 
 #endif // BALTAZAR_MULTITHREADED_PROFILING_HPP

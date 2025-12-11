@@ -2,14 +2,11 @@
 
 #include "../core_parallel.hpp"
 #include "../core_serial.hpp"
-#include "multithreaded_profiling.hpp"
-#include "profiling.hpp"
+#include "../multithreaded_profiling.hpp"
 
 #include <benchmark/benchmark.h>
 #include <chrono>
 #include <filesystem>
-#include <future>
-#include <random>
 #include <thread>
 
 namespace baltazar {

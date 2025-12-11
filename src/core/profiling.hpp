@@ -2,11 +2,15 @@
 #define BALTAZAR_PROFILING_HPP
 
 #include "../thread_pool/thread_task.hpp"
+#include <chrono>
 #include <cstddef>
 #include <fstream>
 
-namespace baltazar {
-namespace core {
+#ifdef PROFILELOG
+#include <iostream>
+#endif
+
+namespace baltazar::core {
 
 using microsecs = std::chrono::microseconds;
 
@@ -54,8 +58,8 @@ public:
 template <size_t QUEUE_SIZE>
 class SingleThreadedCoreProfiler : public ICoreProfiler {
 public:
-  SingleThreadedCoreProfiler(std::ofstream &s, bool isOn)
-      : m_out(s), m_on(isOn) {}
+  SingleThreadedCoreProfiler(std::ofstream &stream, bool isOn)
+      : m_out(stream), m_on(isOn) {}
 
   SingleThreadedCoreProfiler(const SingleThreadedCoreProfiler &other) = default;
   SingleThreadedCoreProfiler(SingleThreadedCoreProfiler &&other) = default;
@@ -119,7 +123,6 @@ public:
 private:
 };
 
-} // namespace core
-} // namespace baltazar
+} // namespace baltazar::core
 
 #endif // BALTAZAR_PROFILING_HPP

@@ -1,5 +1,5 @@
 #include "../thread_pool.hpp"
-#include "thread_task.hpp"
+#include "../thread_task.hpp"
 #include <chrono>
 #include <gtest/gtest.h>
 
@@ -8,10 +8,10 @@ namespace baltazar {
 class TestThreadTask final : public threadPool::IThreadTask {
 public:
   explicit TestThreadTask(void *ctx, size_t identifier)
-      : m_context(ctx), m_identifier(identifier){};
+      : m_context(ctx), m_identifier(identifier) {};
 
   // NOLINTNEXTLINE
-  ~TestThreadTask() override{};
+  ~TestThreadTask() override {};
 
   void run() const override { helperTaskFunction(m_context); }
 
@@ -33,9 +33,10 @@ private:
 TEST(ThreadPoolTest, CreateThreadsWithNoTasksAndWaitForAll) {
   // Arrange
   constexpr size_t numThreads = 2;
+  constexpr size_t queueSize = 10;
 
   // Act
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
   std::atomic stop{false};
   threadPool.waitForAllTasks(stop);
 
@@ -45,8 +46,10 @@ TEST(ThreadPoolTest, CreateThreadsWithNoTasksAndWaitForAll) {
 TEST(ThreadPoolTest, CreateThreadsWithOneTaskAndWaitForAll) {
   // Arrange
   constexpr size_t numThreads = 2;
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
-  size_t identifier = 13;
+  constexpr size_t queueSize = 10;
+
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
+  const size_t identifier = 13;
   TestThreadTask task{nullptr, identifier};
 
   // Act
@@ -61,10 +64,12 @@ TEST(ThreadPoolTest, CreateThreadsWithManyTasksAndWaitForAll) {
   // Arrange
   constexpr size_t numThreads = 2;
   constexpr size_t numOfTasks = 10;
+  constexpr size_t queueSize = 10;
+
   std::atomic<size_t> testCounter{0};
 
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
-  size_t identifier = 13;
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
+  const size_t identifier = 13;
   TestThreadTask task{&testCounter, identifier};
 
   // Act
@@ -85,10 +90,12 @@ TEST(ThreadPoolTest, CreateThreadsWithManyTasksAndWaitForAllButStopEarly) {
   // Arrange
   constexpr size_t numThreads = 2;
   constexpr size_t numOfTasks = 10;
+  constexpr size_t queueSize = 10;
+
   std::atomic<size_t> testCounter{0};
 
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
-  size_t identifier = 13;
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
+  const size_t identifier = 13;
   TestThreadTask task{&testCounter, identifier};
 
   // Act
@@ -110,10 +117,12 @@ TEST(ThreadPoolTest, TryCreateThreadsWithManyTasksAndWaitForAllButStopEarly) {
   // Arrange
   constexpr size_t numThreads = 2;
   constexpr size_t numOfTasks = 10;
+  constexpr size_t queueSize = 10;
+
   std::atomic<size_t> testCounter{0};
 
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
-  size_t identifier = 13;
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
+  const size_t identifier = 13;
   TestThreadTask task{&testCounter, identifier};
 
   // Act
@@ -135,12 +144,14 @@ TEST(ThreadPoolTest, CreateThreadsWithManyTasksAndTryWaitForDoneTasks) {
   // Arrange
   constexpr size_t numThreads = 2;
   constexpr size_t numOfTasks = 10;
+  constexpr size_t queueSize = 10;
+
   std::atomic<size_t> testCounter{0};
 
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
-  size_t identifier = 13;
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
+  const size_t identifier = 13;
   TestThreadTask task{&testCounter, identifier};
-  size_t identifierSynced = 14;
+  const size_t identifierSynced = 14;
   TestThreadTask taskSynced{&testCounter, identifierSynced};
 
   // Act
@@ -176,12 +187,14 @@ TEST(ThreadPoolTest, CreateThreadsWithManyTasksAndWaitForDoneTasks) {
   // Arrange
   constexpr size_t numThreads = 2;
   constexpr size_t numOfTasks = 10;
+  constexpr size_t queueSize = 10;
+
   std::atomic<size_t> testCounter{0};
 
-  threadPool::ThreadPool<numThreads, 10> threadPool{};
-  size_t identifier = 13;
+  threadPool::ThreadPool<numThreads, queueSize> threadPool{};
+  const size_t identifier = 13;
   TestThreadTask task{&testCounter, identifier};
-  size_t identifierSynced = 14;
+  const size_t identifierSynced = 14;
   TestThreadTask taskSynced{&testCounter, identifierSynced};
 
   // Act
