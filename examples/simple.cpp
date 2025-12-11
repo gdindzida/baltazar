@@ -9,46 +9,48 @@
 class IntGenerator {
 public:
   int operator()() {
-    std::random_device rd;
-    std::mt19937 gen(rd());
+    std::random_device randomDevice;
+    std::mt19937 gen(randomDevice());
+    // NOLINTNEXTLINE
     std::uniform_int_distribution<> dist(1, 100);
 
     auto ret = dist(gen);
-    std::cout << "Generated: " << ret << std::endl;
+    std::cout << "Generated: " << ret << '\n';
     return ret;
   }
 };
 
 class Add {
 public:
-  int operator()(int a, int b) {
-    std::cout << "Sum is: " << a + b << std::endl;
-    return a + b;
+  int operator()(int firstInput, int secondInput) {
+    std::cout << "Sum is: " << firstInput + secondInput << '\n';
+    return firstInput + secondInput;
   }
 };
 
 class Mul {
 public:
-  int operator()(int a, int b) {
-    std::cout << "Product is: " << a * b << std::endl;
-    return a * b;
+  int operator()(int firstInput, int secondInput) {
+    std::cout << "Product is: " << firstInput * secondInput << '\n';
+    return firstInput * secondInput;
   }
 };
 
 class Div {
 public:
-  double operator()(int a, int b) {
-    std::cout << "Result of division is: " << a / b << std::endl;
-    return static_cast<double>(a) / static_cast<double>(b);
+  double operator()(int firstInput, int secondInput) {
+    std::cout << "Result of division is: " << firstInput / secondInput << '\n';
+    return static_cast<double>(firstInput) / static_cast<double>(secondInput);
   }
 };
 
 class Print {
 public:
-  void operator()(double a) { std::cout << "Result is: " << a << std::endl; }
+  void operator()(double input) { std::cout << "Result is: " << input << '\n'; }
 };
 
 // Identifier definition
+// NOLINTNEXTLINE
 enum class TaskIdentifers : size_t {
   IntGenId = 0,
   AddId = 1,
@@ -96,7 +98,8 @@ int main() {
   printNode.setDependencyAt<0>(divNode);
 
   // Adding nodes randomly to list and sorting them
-  baltazar::NodeList<7> nodeList{};
+  constexpr size_t nodeListSize = 7;
+  baltazar::NodeList<nodeListSize> nodeList{};
 
   nodeList.addNode(&divNode);
   nodeList.addNode(&addNode);

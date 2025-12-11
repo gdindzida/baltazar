@@ -17,36 +17,36 @@ constexpr size_t numberOfThreads = 8;
 
 class TaskA {
 public:
-  double operator()(int a, float b) {
+  double operator()(int firstInput, float secondInput) {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    return static_cast<double>(a) + static_cast<double>(b);
+    return static_cast<double>(firstInput) + static_cast<double>(secondInput);
   }
 };
 
 class TaskB {
 public:
-  TaskB(int a) : m_a(a) {}
+  TaskB(int input) : m_value(input) {}
 
-  int operator()() {
+  int operator()() const {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    return m_a;
+    return m_value;
   }
 
 private:
-  int m_a;
+  int m_value;
 };
 
 class TaskC {
 public:
-  TaskC(float a) : m_a(a) {}
+  TaskC(float input) : m_value(input) {}
 
-  float operator()() {
+  float operator()() const {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    return m_a;
+    return m_value;
   }
 
 private:
-  float m_a;
+  float m_value;
 };
 
 struct MyDataType {
@@ -56,25 +56,29 @@ struct MyDataType {
 
 class TaskD {
 public:
-  std::array<int, 2> operator()(MyDataType a, std::string s) {
-    assert(s == "mystring");
+  std::array<int, 2> operator()(MyDataType firstInput,
+                                // NOLINTNEXTLINE
+                                std::string secondInput) {
+    assert(secondInput == "mystring");
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    return {a.someNum, a.someOtherNum};
+    return {firstInput.someNum, firstInput.someOtherNum};
   }
 };
 
 class TaskE {
 public:
-  TaskE(int a, int b) : m_a(a), m_b(b) {}
+  // NOLINTNEXTLINE
+  TaskE(int firstInput, int secondInput)
+      : m_firstValue(firstInput), m_secondValue(secondInput) {}
 
   MyDataType operator()() {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    return {m_a, m_b};
+    return {m_firstValue, m_secondValue};
   }
 
 private:
-  int m_a;
-  int m_b;
+  int m_firstValue;
+  int m_secondValue;
 };
 
 class TaskF {
@@ -87,9 +91,9 @@ public:
 
 class TaskG {
 public:
-  double operator()(double a, std::array<int, 2> b) {
+  double operator()(double firstInput, std::array<int, 2> secondInput) {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    m_sum += a + static_cast<double>(b[0] + b[1]);
+    m_sum += firstInput + static_cast<double>(secondInput[0] + secondInput[1]);
     return m_sum;
   }
 
@@ -110,10 +114,10 @@ fs::path getNewLogPath() {
   auto now = std::chrono::system_clock::now();
   std::time_t now_c = std::chrono::system_clock::to_time_t(now);
 
-  std::stringstream ss;
-  ss << std::put_time(std::localtime(&now_c), "%Y-%m-%d_%H-%M-%S");
+  std::stringstream stringStream;
+  stringStream << std::put_time(std::localtime(&now_c), "%Y-%m-%d_%H-%M-%S");
 
-  std::string filename = "log_" + ss.str() + ".txt";
+  std::string filename = "log_" + stringStream.str() + ".txt";
 
   fs::path logFile = logDir / filename;
 
@@ -122,21 +126,35 @@ fs::path getNewLogPath() {
 
 // NOLINTNEXTLINE
 static void BM_RunSerial(benchmark::State &state) {
-  std::map<std::string, size_t> indexMap{
-      {"nodeA", 1}, {"nodeB", 2}, {"nodeC", 3}, {"nodeD", 4},
-      {"nodeE", 5}, {"nodeF", 6}, {"nodeG", 7}};
-  dag::NodeList<7> nodeList{};
+  std::map<std::string, size_t> indexMap{{"nodeA", 1},
+                                         {"nodeB", 2},
+                                         {"nodeC", 3},
+                                         {"nodeD", 4},
+                                         // NOLINTNEXTLINE
+                                         {"nodeE", 5},
+                                         // NOLINTNEXTLINE
+                                         {"nodeF", 6},
+                                         // NOLINTNEXTLINE
+                                         {"nodeG", 7}};
+  constexpr size_t nodeListSize = 7;
+  dag::NodeList<nodeListSize> nodeList{};
+  constexpr int inputB = 2;
+  constexpr float inputC = 3.F;
+  static constexpr int firstInputE = 2;
+  static constexpr int secondInputE = 6;
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
-  TaskE taskE{2, 6};
+  TaskE taskE{firstInputE, secondInputE};
   TaskF taskF;
   TaskG taskG;
 
   static dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
+  // NOLINTNEXTLINE
   nodeA.setPriority(10);
   static dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  // NOLINTNEXTLINE
   nodeB.setPriority(20);
   static dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
   nodeC.setPriority(3);
@@ -144,10 +162,13 @@ static void BM_RunSerial(benchmark::State &state) {
   nodeA.setDependencyAt<1>(nodeC);
 
   static dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
+  // NOLINTNEXTLINE
   nodeD.setPriority(6);
   static dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
+  // NOLINTNEXTLINE
   nodeE.setPriority(7);
   static dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  // NOLINTNEXTLINE
   nodeF.setPriority(9);
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
@@ -179,40 +200,58 @@ static void BM_RunSerial(benchmark::State &state) {
     return;
   }
 
-  core::SerialCoreRunner<core::MultiThreadedCoreProfiler<100>> runner{&out,
-                                                                      true};
-  // core::SerialCoreRunner<core::SingleThreadedCoreProfiler<100>> runner{&out,
+  constexpr size_t logQueueSize = 100;
+  core::SerialCoreRunner<core::MultiThreadedCoreProfiler<logQueueSize>> runner{
+      &out, true};
+  // core::SerialCoreRunner<core::SingleThreadedCoreProfiler<100>>
+  // runner{&out,
   //                                                                      true};
   // core::SerialCoreRunner runner;
 #else
   core::SerialCoreRunner runner;
 #endif
 
+  // NOLINTNEXTLINE
   for (auto _ : state) {
     runner.runNodeListSerialNTimes(nodeList, stopFlag, numberOfLoops);
   }
 }
+// NOLINTNEXTLINE
 BENCHMARK(BM_RunSerial)
     ->Unit(benchmark::kMillisecond)
     ->Iterations(numberOfIterations);
 
 // NOLINTNEXTLINE
 static void BM_RunParallel(benchmark::State &state) {
-  std::map<std::string, size_t> indexMap{
-      {"nodeA", 1}, {"nodeB", 2}, {"nodeC", 3}, {"nodeD", 4},
-      {"nodeE", 5}, {"nodeF", 6}, {"nodeG", 7}};
-  dag::NodeList<7> nodeList{};
+  std::map<std::string, size_t> indexMap{{"nodeA", 1},
+                                         {"nodeB", 2},
+                                         {"nodeC", 3},
+                                         {"nodeD", 4},
+                                         // NOLINTNEXTLINE
+                                         {"nodeE", 5},
+                                         // NOLINTNEXTLINE
+                                         {"nodeF", 6},
+                                         // NOLINTNEXTLINE
+                                         {"nodeG", 7}};
+  constexpr size_t nodeListSize = 7;
+  constexpr int inputB = 2;
+  constexpr float inputC = 3.F;
+  static constexpr int firstInputE = 2;
+  static constexpr int secondInputE = 6;
+  dag::NodeList<nodeListSize> nodeList{};
   TaskA taskA;
-  TaskB taskB{2};
-  TaskC taskC{3.f};
+  TaskB taskB{inputB};
+  TaskC taskC{inputC};
   TaskD taskD;
-  TaskE taskE{2, 6};
+  TaskE taskE{firstInputE, secondInputE};
   TaskF taskF;
   TaskG taskG;
 
   static dag::Node<2, TaskA> nodeA{taskA, indexMap["nodeA"]};
+  // NOLINTNEXTLINE
   nodeA.setPriority(10);
   static dag::Node<0, TaskB> nodeB{taskB, indexMap["nodeB"]};
+  // NOLINTNEXTLINE
   nodeB.setPriority(20);
   static dag::Node<0, TaskC> nodeC{taskC, indexMap["nodeC"]};
   nodeC.setPriority(3);
@@ -220,10 +259,13 @@ static void BM_RunParallel(benchmark::State &state) {
   nodeA.setDependencyAt<1>(nodeC);
 
   static dag::Node<2, TaskD> nodeD{taskD, indexMap["nodeD"]};
+  // NOLINTNEXTLINE
   nodeD.setPriority(6);
   static dag::Node<0, TaskE> nodeE{taskE, indexMap["nodeE"]};
+  // NOLINTNEXTLINE
   nodeE.setPriority(7);
   static dag::Node<0, TaskF> nodeF{taskF, indexMap["nodeF"]};
+  // NOLINTNEXTLINE
   nodeF.setPriority(9);
   nodeD.setDependencyAt<0>(nodeE);
   nodeD.setDependencyAt<1>(nodeF);
@@ -246,7 +288,8 @@ static void BM_RunParallel(benchmark::State &state) {
   nodeList.sortNodes(dag::SortType::DepthOrPriority);
 
   std::atomic<bool> stopFlag{false};
-  threadPool::ThreadPool<numberOfThreads, 10> tPool{};
+  constexpr size_t threadPoolQueueSize = 10;
+  threadPool::ThreadPool<numberOfThreads, threadPoolQueueSize> tPool{};
 
 #ifdef PROFILELOG
   fs::path logPath = getNewLogPath();
@@ -256,8 +299,9 @@ static void BM_RunParallel(benchmark::State &state) {
     return;
   }
 
-  core::ParallelCoreRunner<core::MultiThreadedCoreProfiler<100>> runner{&out,
-                                                                        true};
+  constexpr size_t logQueueSize = 100;
+  core::ParallelCoreRunner<core::MultiThreadedCoreProfiler<logQueueSize>>
+      runner{&out, true};
   // core::ParallelCoreRunner<core::SingleThreadedCoreProfiler<100>>
   // runner{&out,
   //                                                                        true};
@@ -266,14 +310,17 @@ static void BM_RunParallel(benchmark::State &state) {
   core::ParallelCoreRunner runner;
 #endif
 
+  // NOLINTNEXTLINE
   for (auto _ : state) {
     runner.runNodeListParallelNTimes(nodeList, tPool, stopFlag, numberOfLoops);
   }
 }
+// NOLINTNEXTLINE
 BENCHMARK(BM_RunParallel)
     ->Unit(benchmark::kMillisecond)
     ->Iterations(numberOfIterations);
 
 } // namespace baltazar
 
+// NOLINTNEXTLINE
 BENCHMARK_MAIN();

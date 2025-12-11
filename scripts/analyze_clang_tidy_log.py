@@ -32,10 +32,11 @@ def parse_tidy_log(filename: str) -> Tuple[int, Counter[str]]:
         for line in f:
             if "warning:" not in line:
                 continue
-            total_warnings += 1
+            # total_warnings += 1
 
             match: re.Match[str] | None = check_pattern.search(line)
             if match:
+                total_warnings += 1
                 raw: str = match.group(1)
                 checks: list[str] = [c.strip() for c in raw.split(",") if c.strip()]
                 for check in checks:

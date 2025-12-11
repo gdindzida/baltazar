@@ -6,10 +6,10 @@
 #include <atomic>
 #include <baltazar.hpp>
 #include <cstddef>
+#include <filesystem>
 #include <iostream>
 #include <ostream>
 #include <random>
-#include <filesystem>
 
 namespace fs = std::filesystem;
 
@@ -18,16 +18,17 @@ class SumNValues {
 public:
   SumNValues(size_t n) : m_n(n) {}
 
-  int operator()() {
-    std::random_device rd;
-    std::mt19937 gen(rd());
+  int operator()() const {
+    std::random_device randomDevice;
+    std::mt19937 gen(randomDevice());
+    // NOLINTNEXTLINE
     std::uniform_int_distribution<> dist(1, 100);
 
     int ret = 0;
     for (int i = 0; i < m_n; i++) {
       ret += dist(gen);
     }
-    std::cout << "Partial sums is: " << ret << std::endl;
+    std::cout << "Partial sums is: " << ret << '\n';
 
     return ret;
   }
@@ -38,15 +39,15 @@ private:
 
 class Add {
 public:
-  int operator()(int a, int b) {
-    std::cout << "Sum of partial sum is: " << a + b << std::endl;
-    return a + b;
+  int operator()(int firstInput, int secondInput) {
+    std::cout << "Sum of partial sum is: " << firstInput + secondInput << '\n';
+    return firstInput + secondInput;
   }
 };
 
 class Print {
 public:
-  void operator()(int a) { std::cout << "Result is: " << a << std::endl; }
+  void operator()(int input) { std::cout << "Result is: " << input << '\n'; }
 };
 
 // Identifier definition
@@ -55,17 +56,18 @@ enum class TaskIdentifers : size_t { SumId = 0, AddId = 1, PrintId = 2 };
 // Application
 int main() {
   // Createing a graph
+  constexpr size_t subSumSize = 250;
   baltazar::Node<0, SumNValues> sumValuesA{
-      SumNValues(250), static_cast<size_t>(TaskIdentifers::SumId)};
+      SumNValues(subSumSize), static_cast<size_t>(TaskIdentifers::SumId)};
 
   baltazar::Node<0, SumNValues> sumValuesB{
-      SumNValues(250), static_cast<size_t>(TaskIdentifers::SumId)};
+      SumNValues(subSumSize), static_cast<size_t>(TaskIdentifers::SumId)};
 
   baltazar::Node<0, SumNValues> sumValuesC{
-      SumNValues(250), static_cast<size_t>(TaskIdentifers::SumId)};
+      SumNValues(subSumSize), static_cast<size_t>(TaskIdentifers::SumId)};
 
   baltazar::Node<0, SumNValues> sumValuesD{
-      SumNValues(250), static_cast<size_t>(TaskIdentifers::SumId)};
+      SumNValues(subSumSize), static_cast<size_t>(TaskIdentifers::SumId)};
 
   // Sum A _______ Sum [A, B]
   // Sum B ___|
@@ -94,7 +96,8 @@ int main() {
   printNode.setDependencyAt<0>(addNodeABCD);
 
   // Adding nodes randomly to list and sorting them
-  baltazar::NodeList<8> nodeList{};
+  constexpr size_t nodeListSize = 8;
+  baltazar::NodeList<nodeListSize> nodeList{};
 
   nodeList.addNode(&sumValuesA);
   nodeList.addNode(&addNodeAB);
@@ -114,13 +117,13 @@ int main() {
   fs::path dir_path = fs::path(file_path).parent_path();
 
   if (!fs::exists(dir_path)) {
-      // Create the directory if it does not exist
-      if (fs::create_directory(dir_path)) {
-          std::cout << "Directory created successfully." << std::endl;
-      } else {
-          std::cerr << "Failed to create directory." << std::endl;
-          return 1; // Exit with an error code
-      }
+    // Create the directory if it does not exist
+    if (fs::create_directory(dir_path)) {
+      std::cout << "Directory created successfully." << '\n';
+    } else {
+      std::cerr << "Failed to create directory." << '\n';
+      return 1; // Exit with an error code
+    }
   }
 
   std::ofstream outfile(file_path);
@@ -130,10 +133,13 @@ int main() {
   }
 
   // Run nodes in parallel once
-  baltazar::ParallelCoreRunner<baltazar::core::MultiThreadedCoreProfiler<32>>
+  constexpr size_t logQueueSize = 32;
+  baltazar::ParallelCoreRunner<
+      baltazar::core::MultiThreadedCoreProfiler<logQueueSize>>
       runner{&outfile, true};
   std::atomic<bool> stop{false};
-  baltazar::ThreadPool<4, 10> tPool{};
+  constexpr size_t threadPoolQueueSize = 10;
+  baltazar::ThreadPool<4, threadPoolQueueSize> tPool{};
   runner.runNodeListParallelOnce(nodeList, tPool, stop);
 
   return 0;
