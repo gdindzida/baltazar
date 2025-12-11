@@ -13,7 +13,7 @@ class IThreadTask {
 public:
   virtual ~IThreadTask() = default;
   virtual void run() const = 0;
-  virtual size_t getIdentifier() const = 0;
+  [[nodiscard]] virtual size_t getIdentifier() const = 0;
 };
 
 class NullThreadTask final : public IThreadTask {
@@ -24,7 +24,7 @@ public:
   ~NullThreadTask() override {}
 
   void run() const override {}
-  size_t getIdentifier() const override { return 0UL; }
+  [[nodiscard]] size_t getIdentifier() const override { return 0UL; }
 };
 
 struct ThreadJob {

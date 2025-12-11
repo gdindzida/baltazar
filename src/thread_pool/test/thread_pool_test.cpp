@@ -15,7 +15,7 @@ public:
 
   void run() const override { helperTaskFunction(m_context); }
 
-  size_t getIdentifier() const override { return m_identifier; }
+  [[nodiscard]] size_t getIdentifier() const override { return m_identifier; }
 
 private:
   static void helperTaskFunction(void *context) {

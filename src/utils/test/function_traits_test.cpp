@@ -57,6 +57,7 @@ TEST(FunctionalTraitsTest, TestExtractionOfTraitsOfSomeFunctionPointer) {
 TEST(FunctionalTraitsTest, TestExtractionOfTraitsOfSomeLambdaFunction) {
   // Arrange
   int context = 2;
+  // NOLINTNEXTLINE
   auto myLambdaFunc = [&context](short, std::vector<int>) { return 1; };
 
   // Act
@@ -81,8 +82,8 @@ TEST(FunctionalTraitsTest, TestExtractionOfTraitsOfSomeLambdaFunction) {
 TEST(FunctionalTraitsTest, TestExtractionOfTraitsOfSomeFunctor) {
   // Arrange
   struct MyFunctor {
-    std::vector<int> operator()(double a, char b) const {
-      return {static_cast<int>(a), b};
+    std::vector<int> operator()(double first, char second) const {
+      return {static_cast<int>(first), second};
     }
   };
 

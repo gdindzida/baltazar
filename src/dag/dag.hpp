@@ -66,7 +66,8 @@ public:
     }
   }
 
-  Node(FUNCTOR &&functor, size_t identifer) : m_functor(functor), m_identifier(identifer) {
+  Node(FUNCTOR &&functor, size_t identifer)
+      : m_functor(functor), m_identifier(identifer) {
     for (int i = 0; i < NUM_OF_DEPS; i++) {
       m_deps[i] = nullptr;
     }
@@ -157,7 +158,7 @@ public:
   }
 
   // IThreadTask functionality
-  size_t getIdentifier() const override { return m_identifier; }
+  [[nodiscard]] size_t getIdentifier() const override { return m_identifier; }
 
 protected:
   bool isActive() override { return m_active; }

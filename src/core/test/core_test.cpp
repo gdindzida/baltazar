@@ -95,14 +95,7 @@ protected:
 
   dag::NodeList<nodeListSize> &getNodes() { return m_nodeList; }
 
-  std::array<size_t, nodeListSize> &getNames() { return m_names; }
-
   void arrangeTest() {
-    const std::array<size_t, 7> m_names{
-        m_indexMap["nodeB"], m_indexMap["nodeF"], m_indexMap["nodeE"],
-        m_indexMap["nodeC"], m_indexMap["nodeA"], m_indexMap["nodeD"],
-        m_indexMap["nodeG"]};
-
     static dag::Node<2, TaskA> nodeA{m_taskA, m_indexMap["nodeA"]};
     // NOLINTNEXTLINE
     nodeA.setPriority(10);
@@ -156,7 +149,6 @@ private:
                                            // NOLINTNEXTLINE
                                            {"nodeG", 7}};
   dag::NodeList<nodeListSize> m_nodeList;
-  std::array<size_t, nodeListSize> m_names{};
   TaskA m_taskA;
   TaskB m_taskB{inputB};
   TaskC m_taskC{inputC};

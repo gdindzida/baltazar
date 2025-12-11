@@ -43,7 +43,7 @@ public:
 
   [[nodiscard]] bool full() const { return m_size == MAX_TASKS; }
 
-  size_t size() const { return m_size; }
+  [[nodiscard]] size_t size() const { return m_size; }
 };
 } // namespace baltazar::threadPool
 
