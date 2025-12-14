@@ -9,9 +9,11 @@
 
 namespace baltazar::threadPool {
 
+// NOLINTNEXTLINE
 class IThreadTask {
 public:
   virtual ~IThreadTask() = default;
+
   virtual void run() const = 0;
   [[nodiscard]] virtual size_t getIdentifier() const = 0;
 };
@@ -20,8 +22,13 @@ class NullThreadTask final : public IThreadTask {
 public:
   // NOLINTNEXTLINE
   NullThreadTask() {}
+  NullThreadTask(const NullThreadTask &) = default;
+  NullThreadTask(NullThreadTask &&) noexcept = default;
   // NOLINTNEXTLINE
   ~NullThreadTask() override {}
+
+  NullThreadTask &operator=(const NullThreadTask &) = default;
+  NullThreadTask &operator=(NullThreadTask &&other) noexcept = default;
 
   void run() const override {}
   [[nodiscard]] size_t getIdentifier() const override { return 0UL; }

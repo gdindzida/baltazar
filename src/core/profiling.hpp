@@ -2,6 +2,7 @@
 #define BALTAZAR_PROFILING_HPP
 
 #include "../thread_pool/thread_task.hpp"
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <fstream>
@@ -43,6 +44,7 @@ inline void logCustomDurationFunction(std::ofstream &ofs, size_t identifer,
   ofs << "C, " << identifer << ", " << duration.count() << "\n";
 }
 
+// NOLINTNEXTLINE
 class ICoreProfiler {
 public:
   virtual ~ICoreProfiler() = default;
@@ -58,36 +60,43 @@ public:
 template <size_t QUEUE_SIZE>
 class SingleThreadedCoreProfiler : public ICoreProfiler {
 public:
-  SingleThreadedCoreProfiler(std::ofstream &stream, bool isOn)
-      : m_out(stream), m_on(isOn) {}
+  SingleThreadedCoreProfiler(std::ofstream *stream, bool isOn) {
+    assert(stream != nullptr && "Given stream is null.");
+    m_out = stream;
+    m_on = isOn;
+  }
 
   SingleThreadedCoreProfiler(const SingleThreadedCoreProfiler &other) = default;
   SingleThreadedCoreProfiler(SingleThreadedCoreProfiler &&other) = default;
-
   ~SingleThreadedCoreProfiler() {}
+
+  SingleThreadedCoreProfiler &
+  operator=(const SingleThreadedCoreProfiler &) = default;
+  SingleThreadedCoreProfiler &
+  operator=(SingleThreadedCoreProfiler &&other) noexcept = default;
 
   void logJob(threadPool::ThreadJob &job) override {
     if (!m_on) {
       return;
     }
 
-    logJobFunction(m_out, job);
+    logJobFunction(*m_out, job);
 
     m_counter++;
     if (m_counter >= QUEUE_SIZE) {
       m_counter = 0;
-      m_out.flush();
+      m_out->flush();
     }
   }
 
   void logWave(microsecs waveTime, size_t waveNumber) override {
-    logWaveFunction(m_out, waveNumber, waveTime);
+    logWaveFunction(*m_out, waveNumber, waveTime);
   }
 
-  void logRun(microsecs runTime) override { logRunFunction(m_out, runTime); }
+  void logRun(microsecs runTime) override { logRunFunction(*m_out, runTime); }
 
   void logCustomDiff(microsecs totalTime, size_t customIdentifier) override {
-    logCustomDurationFunction(m_out, customIdentifier, totalTime);
+    logCustomDurationFunction(*m_out, customIdentifier, totalTime);
   }
 
   void turnOn() override { m_on = true; }
@@ -95,18 +104,20 @@ public:
   void turnOff() override { m_on = false; }
 
 private:
-  std::ofstream &m_out;
+  std::ofstream *m_out;
   size_t m_counter{0};
   bool m_on;
 };
 
 class NullProfiler : public ICoreProfiler {
 public:
-  NullProfiler(std::ofstream &s, bool isOn) {}
+  NullProfiler(std::ofstream *stream, bool isOn) {}
   NullProfiler(const NullProfiler &other) = default;
   NullProfiler(NullProfiler &&other) = default;
-
   ~NullProfiler() {}
+
+  NullProfiler &operator=(const NullProfiler &) = default;
+  NullProfiler &operator=(NullProfiler &&other) noexcept = default;
 
   void logJob(threadPool::ThreadJob &job) override {}
 

@@ -84,26 +84,6 @@ To build and test replace "test" with "build_and_test".
 
 - MVP
     - CI/CD
-        - clang check
-            ```
-            📊 Clang-Tidy Warning Summary for temp/tidy.log
-            -------------------------------------------------
-            Total warnings (lines with 'warning:'): 18
-
-            Per-check counts:
-            -----------------
-            clang-analyzer-deadcode.DeadStores            6
-            clang-analyzer-core.NonNullParamChecker       4
-            cppcoreguidelines-special-member-functions    2
-            performance-enum-size                         2
-            cppcoreguidelines-pro-type-vararg             1
-            nodiscard                                     1
-            readability-function-cognitive-complexity     1
-            readability-identifier-length                 1
-            -------------------------------------------------
-            Tip: disable specific checks in your .clang-tidy via:
-                  Checks: '-check-name'
-            ```
         - github actions
         - test benchmarks
     - Docs
@@ -111,13 +91,14 @@ To build and test replace "test" with "build_and_test".
         - profiling docs
         - github readme
     - Test
-        - investigate how to test
         - select platforms to test
         - run build, test, benchmarks and examples on each 
+        - create profling test
     - DAG visualisation 
-        - if input parameter is reference strip the reference
         - implement read and write to yaml functions 
         - write python script for yaml visualisation 
+    - BUGS:
+        - [dag.h] if input parameter is reference strip the reference
 
 - Planned
     - Python api

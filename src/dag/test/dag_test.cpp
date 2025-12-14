@@ -228,7 +228,6 @@ TEST(DagTest, CreateGraphAndGetSortedTasks) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto *node = nodeList.getNodeAt(i);
     // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
@@ -285,7 +284,6 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerDepth) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto *node = nodeList.getNodeAt(i);
     // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
@@ -352,7 +350,6 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerPriority) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto *node = nodeList.getNodeAt(i);
     // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
@@ -421,7 +418,6 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerDepthOrPriority) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto *node = nodeList.getNodeAt(i);
     // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"
@@ -494,7 +490,6 @@ TEST(DagTest, CreateGraphAndGetSortedTasksPerCustomPriority) {
 
   // Assert
   for (int i = 0; i < nodeList.getNumberOfNodes(); ++i) {
-    auto *node = nodeList.getNodeAt(i);
     // NOLINTNEXTLINE
     EXPECT_EQ(names[i], nodeList.getNodeAt(i)->getIdentifier());
     // std::cout << nodeList.getNodeAt(i)->name() << "->"

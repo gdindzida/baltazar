@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstdint>
 #include <functional>
 #include <tuple>
 #include <type_traits>
@@ -19,6 +20,7 @@ namespace dag {
 template <size_t NUM_OF_EDGES, typename FUNCTOR> class Node;
 template <size_t NUM_OF_NODES> class NodeList;
 
+// NOLINTNEXTLINE
 class INode : public threadPool::IThreadTask {
 public:
   virtual ~INode() = default;
@@ -67,7 +69,7 @@ public:
   }
 
   Node(FUNCTOR &&functor, size_t identifer)
-      : m_functor(functor), m_identifier(identifer) {
+      : m_functor(std::move(functor)), m_identifier(identifer) {
     for (int i = 0; i < NUM_OF_DEPS; i++) {
       m_deps[i] = nullptr;
     }
@@ -174,6 +176,7 @@ protected:
   void resetVisited() override { m_visited = false; }
 
 private:
+  // NOLINTNEXTLINE
   template <std::size_t... Is> void runImpl(std::index_sequence<Is...>) const {
     if constexpr (!std::is_void_v<Output>) {
       m_output = m_functor(*static_cast<std::tuple_element_t<Is, Args> *>(
@@ -197,7 +200,7 @@ private:
   size_t m_identifier;
 };
 
-enum class SortType {
+enum class SortType : std ::uint8_t {
   Topological,
   Depth,
   Priority,

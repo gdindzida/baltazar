@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from typing import Tuple
 
+ALLOWED_PATHS = ["baltazar/examples", "baltazar/src", "baltazar/include"]
 
 def parse_tidy_log(filename: str) -> Tuple[int, Counter[str]]:
     """
@@ -32,7 +33,10 @@ def parse_tidy_log(filename: str) -> Tuple[int, Counter[str]]:
         for line in f:
             if "warning:" not in line:
                 continue
-            # total_warnings += 1
+
+            is_allowed = any(allowed_path in line for allowed_path in ALLOWED_PATHS)
+            if not is_allowed:
+                continue
 
             match: re.Match[str] | None = check_pattern.search(line)
             if match:
@@ -67,8 +71,10 @@ def main() -> None:
 
     print("Per-check counts:")
     print("-----------------")
-    for check, count in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
-        print(f"{check:45s} {count}")
+    count = 0
+    if len(counts) > 0:
+        for check, count in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+            print(f"{check:45s} {count}")
 
     print("-------------------------------------------------")
     print("Tip: disable specific checks in your .clang-tidy via:")

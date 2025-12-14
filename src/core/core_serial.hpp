@@ -16,7 +16,7 @@ namespace baltazar::core {
 template <typename PROFILER_TYPE = NullProfiler> class SerialCoreRunner {
 public:
   SerialCoreRunner(std::ofstream *stream = nullptr, bool profilerOn = false)
-      : m_profiler(*stream, profilerOn) {
+      : m_profiler(stream, profilerOn) {
     if constexpr (!std::is_same_v<std::decay_t<PROFILER_TYPE>, NullProfiler>) {
       assert(stream != nullptr && "Profiler object provided is null.");
     }

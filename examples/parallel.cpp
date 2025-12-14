@@ -46,6 +46,7 @@ public:
 };
 
 // Identifier definition
+// NOLINTNEXTLINE
 enum class TaskIdentifers : size_t { SumId = 0, AddId = 1, PrintId = 4 };
 
 // Application

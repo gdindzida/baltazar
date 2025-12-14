@@ -15,15 +15,17 @@ namespace baltazar::core {
 template <size_t QUEUE_SIZE>
 class MultiThreadedCoreProfiler : public ICoreProfiler {
 public:
-  MultiThreadedCoreProfiler(std::ofstream &stream, bool isOn)
-      : m_out(stream),
-        m_loggingThread(&MultiThreadedCoreProfiler<QUEUE_SIZE>::processQueue,
-                        this),
-        m_on(isOn) {}
+  // NOLINTNEXTLINE
+  MultiThreadedCoreProfiler(std::ofstream *stream, bool isOn) {
+    assert(stream != nullptr && "Given stream is null.");
+    m_out = stream;
+    m_loggingThread =
+        std::thread(&MultiThreadedCoreProfiler<QUEUE_SIZE>::processQueue, this);
+    m_on = isOn;
+  }
 
   MultiThreadedCoreProfiler(const MultiThreadedCoreProfiler &other) = delete;
   MultiThreadedCoreProfiler(MultiThreadedCoreProfiler &&other) = default;
-
   ~MultiThreadedCoreProfiler() {
     this->shutdown();
 
@@ -31,6 +33,11 @@ public:
       m_loggingThread.join();
     }
   }
+
+  MultiThreadedCoreProfiler &
+  operator=(const MultiThreadedCoreProfiler &) = default;
+  MultiThreadedCoreProfiler &
+  operator=(MultiThreadedCoreProfiler &&other) noexcept = default;
 
   void shutdown() {
     std::unique_lock lock(m_mtx);
@@ -58,14 +65,14 @@ public:
 
   void logWave(microsecs waveTime, size_t waveNumber) override {
     std::lock_guard lockGuard{m_mtx};
-    logWaveFunction(m_out, waveNumber, waveTime);
+    logWaveFunction(*m_out, waveNumber, waveTime);
   }
 
-  void logRun(microsecs runTime) override { logRunFunction(m_out, runTime); }
+  void logRun(microsecs runTime) override { logRunFunction(*m_out, runTime); }
 
   void logCustomDiff(microsecs totalTime, size_t customIdentifier) override {
     std::lock_guard lockGuard{m_mtx};
-    logCustomDurationFunction(m_out, customIdentifier, totalTime);
+    logCustomDurationFunction(*m_out, customIdentifier, totalTime);
   }
 
   void turnOn() override { m_on = true; }
@@ -81,16 +88,16 @@ private:
       while (!m_tasksToLog.empty()) {
         utils::Optional<threadPool::ThreadJob> job = m_tasksToLog.pop();
         if (job.has_value()) {
-          logJobFunction(m_out, job.value());
+          logJobFunction(*m_out, job.value());
         }
       }
-      m_out.flush();
+      m_out->flush();
       lock.unlock();
       m_popedTaskCv.notify_all();
     }
   }
 
-  std::ofstream &m_out;
+  std::ofstream *m_out;
   std::thread m_loggingThread;
   threadPool::TaskQueue<QUEUE_SIZE> m_tasksToLog;
   std::mutex m_mtx;

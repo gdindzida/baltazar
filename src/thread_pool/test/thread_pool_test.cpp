@@ -5,6 +5,7 @@
 
 namespace baltazar {
 
+// NOLINTNEXTLINE
 class TestThreadTask final : public threadPool::IThreadTask {
 public:
   explicit TestThreadTask(void *ctx, size_t identifier)
@@ -183,6 +184,7 @@ TEST(ThreadPoolTest, CreateThreadsWithManyTasksAndTryWaitForDoneTasks) {
   EXPECT_EQ(doneTaskCounter, numOfTasks / 2);
 }
 
+// NOLINTNEXTLINE
 TEST(ThreadPoolTest, CreateThreadsWithManyTasksAndWaitForDoneTasks) {
   // Arrange
   constexpr size_t numThreads = 2;

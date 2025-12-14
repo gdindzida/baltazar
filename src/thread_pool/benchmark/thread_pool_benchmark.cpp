@@ -36,11 +36,15 @@ public:
   explicit TestThreadTask(void *ctx, size_t identifier)
       : m_context(ctx), m_identifier(identifier) {};
 
-  // NOLINTNEXTLINE
-  ~TestThreadTask() override {};
+  TestThreadTask(const TestThreadTask &) = default;
+  TestThreadTask(TestThreadTask &&) noexcept = default;
+  ~TestThreadTask() override = default;
+
+  TestThreadTask &operator=(const TestThreadTask &) = default;
+  TestThreadTask &operator=(TestThreadTask &&other) noexcept = default;
 
   void run() const override { helperTaskFunction(m_context); }
-  size_t getIdentifier() const override { return m_identifier; }
+  [[nodiscard]] size_t getIdentifier() const override { return m_identifier; }
 
 private:
   static void helperTaskFunction(void *context) {
@@ -95,6 +99,7 @@ static void BM_RunParallel(benchmark::State &state) {
     return 0;
   };
 
+  // NOLINTNEXTLINE
   for (auto _ : state) {
     benchmark::DoNotOptimize(myFunc());
   }

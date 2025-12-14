@@ -96,6 +96,8 @@ public:
     }
   }
 
+  ThreadPool(const ThreadPool &) = delete;
+  ThreadPool(ThreadPool &&) noexcept = delete;
   ~ThreadPool() {
     this->shutdown();
 
@@ -105,6 +107,9 @@ public:
       }
     }
   }
+
+  ThreadPool &operator=(const ThreadPool &) = delete;
+  ThreadPool &operator=(ThreadPool &&other) noexcept = delete;
 
   bool tryScheduleTask(ThreadJob job) {
     std::unique_lock lock(m_mtx);
