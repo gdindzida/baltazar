@@ -4,7 +4,6 @@
 - [Overview](#overview)
 - [File](#file)
 - [Namespace](#namespace)
-- [Dependencies](#dependencies)
 - [ThreadPool](#threadpool)
   - [Template Parameters](#template-parameters)
   - [Public Interface](#public-interface)
@@ -24,36 +23,15 @@ It manages a set of worker threads that execute `IThreadTask` instances pulled f
 
 The thread pool provides deterministic behavior, controlled shutdown, and minimal runtime overhead.
 
----
 
 ## File
 
 `thread_pool.hpp`
 
----
 
 ## Namespace
 
 `baltazar::threadPool`
-
----
-
-## Dependencies
-
-```cpp
-#include "../utils/optional.hpp"
-#include "thread_task.hpp"
-#include "thread_task_queue.hpp"
-
-#include <atomic>
-#include <cassert>
-#include <condition_variable>
-#include <cstddef>
-#include <mutex>
-#include <thread>
-```
-
----
 
 ## ThreadPool
 
@@ -66,7 +44,6 @@ The thread pool provides deterministic behavior, controlled shutdown, and minima
 
 It is designed for predictable performance and explicit lifetime control.
 
----
 
 ### Template Parameters
 
@@ -78,7 +55,6 @@ class ThreadPool;
 - **NUM_THREADS** – Number of worker threads
 - **MAX_TASKS** – Maximum number of queued tasks
 
----
 
 ### Public Interface
 
@@ -91,7 +67,6 @@ ThreadPool();
 - Initializes worker threads
 - Starts task execution loop
 
----
 
 #### Destructor
 
@@ -103,7 +78,6 @@ ThreadPool();
 - Waits for worker threads to exit
 - Flushes remaining tasks
 
----
 
 ### Task Scheduling
 
@@ -117,7 +91,6 @@ bool schedule(IThreadTask* task);
 - Blocks or fails if the queue is full (implementation-defined)
 - Returns `true` on success
 
----
 
 ### Worker Threads
 
@@ -132,7 +105,6 @@ Thread coordination is handled using:
 - `std::condition_variable`
 - `std::atomic<bool>` shutdown flag
 
----
 
 ### Shutdown Behavior
 
@@ -143,7 +115,6 @@ Thread coordination is handled using:
 
 Debug builds may log shutdown diagnostics.
 
----
 
 ## Design Notes
 
@@ -152,7 +123,6 @@ Debug builds may log shutdown diagnostics.
 - No dynamic memory allocation for tasks
 - Clear ownership boundaries (tasks managed externally)
 
----
 
 ## Thread Safety
 
@@ -160,7 +130,6 @@ Debug builds may log shutdown diagnostics.
 - Worker threads synchronize internally
 - Task implementations must be thread-safe themselves
 
----
 
 ## Summary
 
