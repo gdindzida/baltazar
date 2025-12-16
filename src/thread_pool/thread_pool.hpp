@@ -14,6 +14,20 @@
 
 namespace baltazar::threadPool {
 
+/**
+ * @brief Fixed-size thread pool with bounded task queues.
+ *
+ * This class manages a set of worker threads that execute @ref ThreadJob
+ * instances submitted by the user. Tasks may optionally be synchronized
+ * upon completion via a dedicated "done" queue.
+ *
+ * @tparam THREAD_NUM Number of worker threads in the pool.
+ * @tparam MAX_QUEUE_SIZE Maximum number of tasks that may be scheduled
+ *         or awaiting synchronization.
+ *
+ * @note This thread pool uses blocking and non-blocking scheduling APIs.
+ * @note Task objects are not owned by the thread pool.
+ */
 template <size_t THREAD_NUM, size_t MAX_QUEUE_SIZE> class ThreadPool {
   std::array<std::thread, THREAD_NUM> m_threads;
   TaskQueue<MAX_QUEUE_SIZE> m_scheduledJobs;
@@ -27,6 +41,12 @@ template <size_t THREAD_NUM, size_t MAX_QUEUE_SIZE> class ThreadPool {
   bool m_stop{false};
 
 public:
+  /**
+   * @brief Constructs and starts the thread pool.
+   *
+   * Spawns @p THREAD_NUM worker threads which immediately begin waiting
+   * for scheduled tasks.
+   */
   explicit ThreadPool() {
     for (int i = 0; i < THREAD_NUM; i++) {
       m_threads[i] = std::thread([this, i] {
@@ -98,6 +118,12 @@ public:
 
   ThreadPool(const ThreadPool &) = delete;
   ThreadPool(ThreadPool &&) noexcept = delete;
+
+  /**
+   * @brief Destroys the thread pool.
+   *
+   * Signals shutdown and waits for all worker threads to exit.
+   */
   ~ThreadPool() {
     this->shutdown();
 
@@ -111,6 +137,13 @@ public:
   ThreadPool &operator=(const ThreadPool &) = delete;
   ThreadPool &operator=(ThreadPool &&other) noexcept = delete;
 
+  /**
+   * @brief Attempts to schedule a task without blocking.
+   *
+   * @param job Job to be scheduled.
+   * @return true if the job was successfully scheduled;
+   *         false if the queue is full.
+   */
   bool tryScheduleTask(ThreadJob job) {
     std::unique_lock lock(m_mtx);
 
@@ -138,6 +171,12 @@ public:
     return true;
   }
 
+  /**
+   * @brief Schedules a task, blocking until space is available.
+   *
+   * @param job Job to be scheduled.
+   * @return false if the pool is shutting down; true otherwise.
+   */
   bool scheduleTask(ThreadJob job) {
     std::unique_lock lock(m_mtx);
 
@@ -168,6 +207,12 @@ public:
     return true;
   }
 
+  /**
+   * @brief Attempts to retrieve a completed task without blocking.
+   *
+   * @return An Optional containing a completed job if available;
+   *         otherwise, an empty Optional.
+   */
   utils::Optional<ThreadJob> tryGetNextDoneTask() {
     std::unique_lock lock(m_mtx);
 
@@ -190,6 +235,12 @@ public:
     return job;
   }
 
+  /**
+   * @brief Retrieves the next completed task, blocking if necessary.
+   *
+   * @return An Optional containing the completed job, or an empty Optional
+   *         if the pool is shutting down.
+   */
   utils::Optional<ThreadJob> getNextDoneTask() {
     std::unique_lock lock(m_mtx);
 
@@ -214,6 +265,11 @@ public:
     return job;
   }
 
+  /**
+   * @brief Blocks until all tasks have finished executing.
+   *
+   * @param stopFlag External flag that may be used to interrupt the wait.
+   */
   void waitForAllTasks(std::atomic<bool> &stopFlag) {
     std::unique_lock lock(m_mtx);
     m_finishTaskCv.wait(lock, [this, &stopFlag] {
@@ -222,6 +278,11 @@ public:
     });
   }
 
+  /**
+   * @brief Initiates shutdown of the thread pool.
+   *
+   * Wakes all worker threads and prevents new tasks from being scheduled.
+   */
   void shutdown() {
     std::unique_lock lock(m_mtx);
     m_stop = true;

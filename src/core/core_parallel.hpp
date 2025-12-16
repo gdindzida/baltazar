@@ -12,8 +12,29 @@
 #endif
 namespace baltazar::core {
 
+/**
+ * @brief Parallel execution engine for DAG-based workloads.
+ *
+ * This class coordinates execution of a @ref dag::NodeList using a
+ * @ref threadPool::ThreadPool. Nodes are scheduled once their dependencies
+ * are satisfied and may be executed repeatedly in waves or loops.
+ *
+ * Optional profiling support allows fine-grained timing of task execution
+ * and synchronization.
+ *
+ * @tparam ProfilerType Profiler implementation type. Defaults to
+ *         @ref NullProfiler.
+ */
 template <typename ProfilerType = NullProfiler> class ParallelCoreRunner {
 public:
+  /**
+   * @brief Constructs a ParallelCoreRunner.
+   *
+   * @param stream Output stream used by the profiler.
+   * @param profilerOn Enables or disables profiling.
+   *
+   * @note If ProfilerType is not NullProfiler, @p stream must not be null.
+   */
   ParallelCoreRunner(std::ofstream *stream = nullptr, bool profilerOn = false)
       : m_profiler(stream, profilerOn) {
     if constexpr (!std::is_same_v<std::decay_t<ProfilerType>, NullProfiler>) {
@@ -21,6 +42,22 @@ public:
     }
   }
 
+  /**
+   * @brief Executes a node list once in parallel.
+   *
+   * Nodes are scheduled when all their dependencies have completed.
+   * Execution continues until all nodes have completed or the stop flag
+   * is raised.
+   *
+   * @tparam NUM_OF_NODES Number of nodes in the DAG.
+   * @tparam NUMBER_OF_THREADS Number of worker threads in the thread pool.
+   * @tparam TASK_BUFFER_SIZE Thread pool task buffer capacity.
+   *
+   * @param nodes DAG node list to execute.
+   * @param tPool Thread pool used for execution.
+   * @param stopFlag External flag used to interrupt execution.
+   * @param profiler Optional profiler override (currently unused).
+   */
   template <size_t NUM_OF_NODES, size_t NUMBER_OF_THREADS,
             size_t TASK_BUFFER_SIZE>
   void runNodeListParallelOnce(
@@ -79,6 +116,17 @@ public:
     m_waveNumber++;
   }
 
+  /**
+   * @brief Executes a node list multiple times.
+   *
+   * Each iteration represents a single execution wave of the DAG.
+   *
+   * @param nodes DAG node list.
+   * @param tPool Thread pool used for execution.
+   * @param stopFlag External stop flag.
+   * @param n Number of iterations.
+   * @param profiler Optional profiler override (currently unused).
+   */
   template <size_t NUM_OF_NODES, size_t NUMBER_OF_THREADS,
             size_t TASK_BUFFER_SIZE>
   void runNodeListParallelNTimes(
@@ -115,6 +163,17 @@ public:
 #endif
   }
 
+  /**
+   * @brief Continuously executes a node list until stopped.
+   *
+   * This function repeatedly executes the DAG in waves until the stop flag
+   * becomes true.
+   *
+   * @param nodes DAG node list.
+   * @param tPool Thread pool used for execution.
+   * @param stopFlag External stop flag.
+   * @param profiler Optional profiler override (currently unused).
+   */
   template <size_t NUM_OF_NODES, size_t NUMBER_OF_THREADS,
             size_t TASK_BUFFER_SIZE>
   void runNodeListParallelLoop(
@@ -155,6 +214,9 @@ private:
   ProfilerType m_profiler;
 };
 
+/**
+ * @brief Deduction guide for ParallelCoreRunner.
+ */
 ParallelCoreRunner() -> ParallelCoreRunner<NullProfiler>;
 
 } // namespace baltazar::core

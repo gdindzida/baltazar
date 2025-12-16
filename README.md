@@ -87,7 +87,6 @@ To build and test replace "test" with "build_and_test".
         - github actions
         - test benchmarks
     - Docs
-        - doxygen comments for the api
         - profiling docs
         - github readme
     - Test
@@ -97,10 +96,10 @@ To build and test replace "test" with "build_and_test".
     - DAG visualisation 
         - implement read and write to yaml functions 
         - write python script for yaml visualisation 
-    - BUGS:
-        - [dag.h] if input parameter is reference strip the reference
 
 - Planned
+    - Features
+        - implement pipelining
     - Python api
         - implement dynamic node
         - pybind
@@ -111,6 +110,13 @@ To build and test replace "test" with "build_and_test".
     - Acceleration 
         - investigate how to add gpu accelerated support 
         - ...?
+    - Issues
+        - Rename PROFILELOG nad DEBUGLOG to BALTAZAR_*LOG
+        - remove nullthreadtask if not used as global const
+        - use std::optional instead
+        - [dag.h] if input parameter is reference strip the reference
+        - resolve TODOs
+        - remove unused profiler override from core runners
  
 
 

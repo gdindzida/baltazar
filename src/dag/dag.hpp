@@ -14,35 +14,113 @@
 #include <unistd.h>
 #include <utility>
 
-namespace baltazar {
-namespace dag {
+namespace baltazar::dag {
 
+/**
+ * @brief Forward declaration of a DAG node.
+ *
+ * @tparam NUM_OF_EDGES Number of dependencies of the node.
+ * @tparam FUNCTOR Callable type executed by the node.
+ */
 template <size_t NUM_OF_EDGES, typename FUNCTOR> class Node;
+
+/**
+ * @brief Forward declaration of a node container.
+ *
+ * @tparam NUM_OF_NODES Maximum number of nodes.
+ */
 template <size_t NUM_OF_NODES> class NodeList;
 
+/**
+ * @brief Abstract interface representing a node in a directed acyclic graph.
+ *
+ * A DAG node is also a thread pool task and may be scheduled for execution
+ * once all its dependencies have completed.
+ */
 // NOLINTNEXTLINE
 class INode : public threadPool::IThreadTask {
 public:
   virtual ~INode() = default;
 
+  /**
+   * @brief Checks whether the node is ready to execute.
+   *
+   * @return true if all dependencies have completed; false otherwise.
+   */
   virtual bool isReady() const = 0;
+
+  /**
+   * @brief Checks whether the node has completed execution.
+   */
   virtual bool isDone() const = 0;
+
+  /**
+   * @brief Marks the node as completed.
+   */
   virtual void setDone() = 0;
+
+  /**
+   * @brief Resets internal readiness state.
+   */
   virtual void reset() = 0;
+
+  /**
+   * @brief Returns a pointer to the node output.
+   *
+   * @return Pointer to output storage, or nullptr for void outputs.
+   */
   virtual void *getOutputPtr() = 0;
+
+  /**
+   * @brief Returns the number of dependencies.
+   */
   virtual size_t numberOfDeps() = 0;
+
+  /**
+   * @brief Returns the dependency at the given index.
+   *
+   * @param index Dependency index.
+   */
   virtual INode *getDepAt(size_t index) = 0;
+
+  /**
+   * @brief Sets node scheduling priority.
+   */
   virtual void setPriority(size_t prio) = 0;
+
+  /**
+   * @brief Returns node scheduling priority.
+   */
+
   virtual size_t getPriority() const = 0;
+
+  /**
+   * @brief Sets node depth in the DAG.
+   */
   virtual void setDepth(size_t depth) = 0;
+
+  /**
+   * @brief Returns node depth in the DAG.
+   */
   virtual size_t getDepth() const = 0;
 
 protected:
+  /** Returns whether the node is currently active during DFS. */
   virtual bool isActive() = 0;
+
+  /** Returns whether the node has been visited during DFS. */
   virtual bool isVisited() = 0;
+
+  /** Marks the node as visited. */
   virtual void setVisited() = 0;
+
+  /** Marks the node as active. */
   virtual void activate() = 0;
+
+  /** Marks the node as inactive. */
   virtual void deactivate() = 0;
+
+  /** Resets the visited state. */
   virtual void resetVisited() = 0;
 
 private:
@@ -50,17 +128,44 @@ private:
   template <size_t N> friend class NodeList;
 };
 
+/**
+ * @brief Placeholder type used for void-returning nodes.
+ */
 struct Empty {};
 
+/**
+ * @brief Concrete DAG node implementation.
+ *
+ * Each node wraps a callable object and executes it once all its dependencies
+ * have completed. Dependencies are strongly typed at compile time.
+ *
+ * @tparam NUM_OF_DEPS Number of dependencies.
+ * @tparam FUNCTOR Callable type executed by the node.
+ */
 template <size_t NUM_OF_DEPS, typename FUNCTOR> class Node : public INode {
 public:
+  /** Function traits of the callable. */
   using Traits = utils::FunctionTraits<FUNCTOR>;
+
+  /** Return type. */
   using Output = typename Traits::ReturnType;
+
+  /** Tuple of argument types. */
   using Args = typename Traits::ArgsTuple;
+
+  /** Storage type for output (Empty if void). */
   using StorageType =
       std::conditional_t<std::is_void_v<Output>, struct Empty, Output>;
+
+  /** Number of arguments required by the callable. */
   static constexpr size_t argsSize = Traits::ArgsSize;
 
+  /**
+   * @brief Constructs a node from a callable.
+   *
+   * @param functor Callable executed by the node.
+   * @param identifer Node identifier.
+   */
   Node(const FUNCTOR &functor, size_t identifer)
       : m_functor(functor), m_identifier(identifer) {
     for (int i = 0; i < NUM_OF_DEPS; i++) {
@@ -68,6 +173,9 @@ public:
     }
   }
 
+  /**
+   * @brief Constructs a node from a movable callable.
+   */
   Node(FUNCTOR &&functor, size_t identifer)
       : m_functor(std::move(functor)), m_identifier(identifer) {
     for (int i = 0; i < NUM_OF_DEPS; i++) {
@@ -75,6 +183,16 @@ public:
     }
   }
 
+  /**
+   * @brief Sets a dependency at compile-time index @p I.
+   *
+   * Enforces that the dependency output type is convertible to the
+   * corresponding callable argument type.
+   *
+   * @tparam I Dependency index.
+   * @tparam N Dependency node edge count.
+   * @tparam F Dependency callable type.
+   */
   template <size_t I, size_t N, typename F>
   void setDependencyAt(Node<N, F> &otherNode) {
     static_assert((I >= 0) && (I < NUM_OF_DEPS), "Index is out of bounds.");
@@ -89,11 +207,7 @@ public:
     m_deps[I] = &otherNode;
   }
 
-  // std::enable_if_t<!std::is_void_v<Output>, Output &> getOutputRef() {
-  //   return m_output;
-  // }
-
-  // INode functionality
+  /** @copydoc INode::isReady */
   bool isReady() const override {
     if (NUM_OF_DEPS == 0) {
       return true;
@@ -114,10 +228,10 @@ public:
     return m_ready;
   }
 
-  // INode functionality
+  /** @copydoc INode::reset */
   void reset() override { m_ready = false; }
 
-  // INode functionality
+  /** @copydoc INode::getOutputPtr */
   void *getOutputPtr() override {
     if constexpr (std::is_void_v<Output>) {
       return nullptr;
@@ -126,40 +240,44 @@ public:
     }
   }
 
-  // INode functionality
+  /** @copydoc INode::getDepAt */
   INode *getDepAt(size_t index) override {
     assert(index < NUM_OF_DEPS && "Index out of bounds!");
     return m_deps[index];
   }
 
-  // INode functionality
+  /** @copydoc INode::numberOfDeps */
   size_t numberOfDeps() override { return NUM_OF_DEPS; }
 
-  // INode functionality
+  /** @copydoc INode::setPriority */
   void setPriority(size_t prio) override { m_prio = prio; }
 
-  // INode functionality
+  /** @copydoc INode::getPriority */
   size_t getPriority() const override { return m_prio; }
 
-  // INode functionality
+  /** @copydoc INode::isDone */
   bool isDone() const override { return m_done; }
 
-  // INode functionality
+  /** @copydoc INode::setDone */
   void setDone() override { m_done = true; }
 
-  // INode functionality
+  /** @copydoc INode::setDepth */
   void setDepth(size_t depth) override { m_depth = depth; }
 
-  // INode functionality
+  /** @copydoc INode::getDepth */
   size_t getDepth() const override { return m_depth; }
 
-  // IThreadTask functionality
+  /**
+   * @brief Executes the node callable.
+   *
+   * Must only be called when @ref isReady() returns true.
+   */
   void run() const override {
     assert(this->isReady() && "Node is not ready to run!");
     runImpl(std::make_index_sequence<argsSize>{});
   }
 
-  // IThreadTask functionality
+  /** @copydoc threadPool::IThreadTask::getIdentifier */
   [[nodiscard]] size_t getIdentifier() const override { return m_identifier; }
 
 protected:
@@ -176,6 +294,9 @@ protected:
   void resetVisited() override { m_visited = false; }
 
 private:
+  /**
+   * @brief Invokes the callable with dependency outputs.
+   */
   // NOLINTNEXTLINE
   template <std::size_t... Is> void runImpl(std::index_sequence<Is...>) const {
     if constexpr (!std::is_void_v<Output>) {
@@ -200,6 +321,9 @@ private:
   size_t m_identifier;
 };
 
+/**
+ * @brief Node sorting strategy.
+ */
 enum class SortType : std ::uint8_t {
   Topological,
   Depth,
@@ -208,23 +332,48 @@ enum class SortType : std ::uint8_t {
   CustomPriority,
 };
 
+/**
+ * @brief Fixed-capacity container for DAG nodes.
+ *
+ * Supports topological sorting and multiple priority-based sorting strategies.
+ *
+ * @tparam NUM_OF_NODES Maximum number of nodes.
+ */
 template <size_t NUM_OF_NODES> class NodeList {
 public:
   NodeList() = default;
 
+  /**
+   * @brief Adds a node to the list.
+   *
+   * @param node Node to add.
+   */
   void addNode(INode *node) {
     assert(m_size < NUM_OF_NODES && "Index out of bounds!");
     m_nodes[m_size] = node;
     m_size++;
   }
 
+  /**
+   * @brief Returns the node at the given index.
+   */
   INode *getNodeAt(size_t index) {
     assert(index < m_size && "Index out of bounds!");
     return m_nodes[index];
   }
 
+  /**
+   * @brief Returns the number of nodes in the list.
+   */
   size_t getNumberOfNodes() const { return m_size; }
 
+  /**
+   * @brief Sorts nodes according to the given strategy.
+   *
+   * @param sortType Sorting strategy.
+   * @param customCompare Custom comparison function (used only for
+   *        SortType::CustomPriority).
+   */
   void sortNodes(
       SortType sortType = SortType::Topological,
       std::function<bool(const INode *, const INode *)> customCompare =
@@ -275,6 +424,11 @@ public:
   }
 
 private:
+  /**
+   * @brief Depth-first traversal used for topological sorting.
+   *
+   * Detects cycles and computes node depth.
+   */
   void dfs(INode *node, std::array<INode *, NUM_OF_NODES> &sortedNodes,
            size_t &sortedNodesSize) const {
     assert(!node->isActive() && "Cycle in graph detected!");
@@ -301,7 +455,6 @@ private:
   size_t m_size{0};
 };
 
-} // namespace dag
-} // namespace baltazar
+} // namespace baltazar::dag
 
 #endif // BALTAZAR_DAG_HPP
