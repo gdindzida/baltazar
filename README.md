@@ -117,6 +117,7 @@ To build and test replace "test" with "build_and_test".
         - [dag.h] if input parameter is reference strip the reference
         - resolve TODOs
         - remove unused profiler override from core runners
+        - rename scheduleTask and tryScheduleTask with scheduleJob and tryScheduleJob
  
 
 

@@ -5,18 +5,18 @@
 - [File](#file)
 - [Namespace](#namespace)
 - [Overview](#overview)
-- [Key Features](#key-features)
 - [IThreadTask Interface](#ithreadtask-interface)
     - [Description](#description-1)
     - [Class Definition](#class-definition)
     - [Methods](#methods)
-- [Profiling Support (Optional)](#profiling-support-optional)
-    - [Additional Members](#additional-members)
+    - [Custom Task Example](#custom-task-example)
+- [ThreadJob wrapper](#threadjob-wrapper)
+    - [Profiling Support (Optional)](#profiling-support-optional)
 - [NullThreadTask](#nullthreadtask)
     - [Description](#description-2)
     - [Class Definition](#class-definition-1)
-- [Global Instance](#global-instance)
-- [Custom Task Example](#custom-task-example)
+    - [Global Instance](#global-instance)
+    - [Example usage](#example-usage)
 - [Design Notes](#design-notes)
 - [Thread Safety Considerations](#thread-safety-considerations)
 - [Summary](#summary)
@@ -32,17 +32,8 @@
 
 ## Overview
 
-`thread_task.hpp` defines the core **task abstraction** used by the Baltazar thread pool system.  
-It provides an interface for executable tasks, optional profiling support, and a built-in null-object implementation.
-
+`thread_task.hpp` defines the core **task abstraction** used by the Baltazar thread pool system. It provides an interface for executable tasks, optional profiling support, and a built-in null-object implementation.
 This design allows work units to be scheduled, executed, and optionally measured by worker threads in a thread pool.
-
-## Key Features
-
-- Abstract task interface for thread pool execution
-- Optional execution time profiling (compile-time enabled)
-- Null Object Pattern for safe no-op tasks
-- Lightweight and dependency-minimal
 
 ## IThreadTask Interface
 
@@ -75,12 +66,24 @@ virtual void execute() = 0;
 - **Threading:** Called by a worker thread.
 - **Notes:** Must be thread-safe if shared state is accessed.
 
+### Custom Task Example
 
-## Profiling Support (Optional)
+```cpp
+class PrintTask : public baltazar::threadPool::IThreadTask {
+public:
+    void execute() override {
+        std::cout << "Hello from thread pool!" << std::endl;
+    }
+};
+```
+
+## ThreadJob wrapper
+
+This wrapper contains all information needed for task scheduling and execution. It also contains profiling info described in next section.
+
+### Profiling Support (Optional)
 
 When `PROFILELOG` is defined, tasks can track execution duration.
-
-### Additional Members
 
 ```cpp
 #ifdef PROFILELOG
@@ -113,17 +116,15 @@ public:
 };
 ```
 
-## Global Instance
+### Global Instance
 
 ```cpp
 const NullThreadTask nullThreadTask{};
 ```
 
-### Description
-
 A globally available instance of `NullThreadTask`.
 
-## Example Usage
+### Example Usage
 
 ```cpp
 using namespace baltazar::threadPool;
@@ -132,16 +133,6 @@ IThreadTask& task = nullThreadTask;
 task.execute(); // Safe no-op
 ```
 
-## Custom Task Example
-
-```cpp
-class PrintTask : public baltazar::threadPool::IThreadTask {
-public:
-    void execute() override {
-        std::cout << "Hello from thread pool!" << std::endl;
-    }
-};
-```
 
 
 ## Design Notes

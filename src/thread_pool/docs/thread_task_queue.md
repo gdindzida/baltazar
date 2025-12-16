@@ -14,22 +14,19 @@
 
 ---
 
-## Overview
-
-`thread_task_queue.hpp` defines a **fixed-capacity FIFO task queue** used by the Baltazar thread pool.  
-It is implemented as a circular buffer optimized for predictable performance and zero dynamic allocation.
-
-The queue stores pointers to `IThreadTask` objects and supports fast push/pop operations.
-
-
 ## File
 
 `thread_task_queue.hpp`
 
-
 ## Namespace
 
 `baltazar::threadPool`
+
+## Overview
+`thread_task_queue.hpp` defines a **fixed-capacity FIFO task queue** used by the Baltazar thread pool.  
+It is implemented as a circular buffer optimized for predictable performance and zero dynamic allocation.
+
+The queue stores pointers to `IThreadTask` objects and supports fast push/pop operations.
 
 ## ThreadTaskQueue
 
@@ -77,7 +74,7 @@ bool push(IThreadTask* task);
 optional<IThreadTask*> pop();
 ```
 
-- Removes and returns the next task
+- Removes and returns the optional containing next task
 - Returns an empty optional if the queue is empty
 
 

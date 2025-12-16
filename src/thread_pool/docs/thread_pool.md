@@ -1,13 +1,14 @@
 # Thread Pool Documentation
 
 ## Contents
-- [Overview](#overview)
 - [File](#file)
 - [Namespace](#namespace)
+- [Overview](#overview)
 - [ThreadPool](#threadpool)
   - [Template Parameters](#template-parameters)
   - [Public Interface](#public-interface)
-  - [Task Scheduling](#task-scheduling)
+    - [Job Scheduling](#job-scheduling)
+    - [Job Synchronization](#job-synchronization)
   - [Worker Threads](#worker-threads)
   - [Shutdown Behavior](#shutdown-behavior)
 - [Design Notes](#design-notes)
@@ -16,22 +17,19 @@
 
 ---
 
-## Overview
-
-`thread_pool.hpp` defines the core **thread pool implementation** for the Baltazar concurrency framework.  
-It manages a set of worker threads that execute `IThreadTask` instances pulled from a fixed-capacity task queue.
-
-The thread pool provides deterministic behavior, controlled shutdown, and minimal runtime overhead.
-
 
 ## File
 
 `thread_pool.hpp`
 
-
 ## Namespace
 
 `baltazar::threadPool`
+
+## Overview
+
+`thread_pool.hpp` defines the core **thread pool implementation** for the Baltazar concurrency framework. It manages a set of worker threads that execute `IThreadTask` instances pulled from a fixed-capacity task queue. The thread pool provides deterministic behavior, controlled shutdown, and minimal runtime overhead.
+
 
 ## ThreadPool
 
@@ -79,18 +77,54 @@ ThreadPool();
 - Flushes remaining tasks
 
 
-### Task Scheduling
+#### Job Scheduling
 
-#### `schedule`
+##### `scheduleTask`
 
 ```cpp
-bool schedule(IThreadTask* task);
+bool scheduleTask(ThreadJob task);
 ```
 
 - Adds a task to the queue
 - Blocks or fails if the queue is full (implementation-defined)
 - Returns `true` on success
 
+##### `tryScheduleTask`
+
+```cpp
+bool tryScheduleTask(ThreadJob task);
+```
+
+- Adds a task to the queue
+- Blocks or fails if the queue is full (implementation-defined)
+- Returns `true` on success
+
+#### Job Synchronization
+
+##### `getNextDoneTask`
+
+```cpp
+utils::Optional<ThreadJob> getNextDoneTask();
+```
+
+- Retrieves the next completed task, blocking if necessary.
+- Returns an Optional containing the completed job, or an empty Optional if the pool is shutting down.
+
+##### `tryGetNextDoneTask`
+
+```cpp
+utils::Optional<ThreadJob> tryGetNextDoneTask();
+```
+- Attempts to retrieve a completed task without blocking.
+- Returns an Optional containing a completed job if available otherwise, an empty Optional.
+
+##### `waitForAllTasks`
+
+```cpp
+void waitForAllTasks(std::atomic<bool> &stopFlag);
+```
+- Blocks until all tasks have finished executing.
+- stopFlag is an external flag that may be used to interrupt the wait.
 
 ### Worker Threads
 
@@ -100,21 +134,12 @@ Each worker thread:
 3. Executes `task->execute()`
 4. Repeats until shutdown is signaled
 
-Thread coordination is handled using:
-- `std::mutex`
-- `std::condition_variable`
-- `std::atomic<bool>` shutdown flag
-
-
 ### Shutdown Behavior
 
 - Shutdown is triggered in the destructor
 - All waiting threads are notified
 - No new tasks are accepted after shutdown begins
 - Threads are joined before destruction completes
-
-Debug builds may log shutdown diagnostics.
-
 
 ## Design Notes
 
