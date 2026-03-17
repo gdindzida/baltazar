@@ -1,4 +1,4 @@
-#define PROFILELOG
+#define BALTAZAR_PROFILELOG
 
 #include "../core_parallel.hpp"
 #include "../core_serial.hpp"
@@ -192,7 +192,7 @@ static void BM_RunSerial(benchmark::State &state) {
 
   std::atomic<bool> stopFlag{false};
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
   fs::path logPath = getNewLogPath();
   std::ofstream out(logPath);
   if (!out) {
@@ -291,7 +291,7 @@ static void BM_RunParallel(benchmark::State &state) {
   constexpr size_t threadPoolQueueSize = 10;
   threadPool::ThreadPool<numberOfThreads, threadPoolQueueSize> tPool{};
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
   fs::path logPath = getNewLogPath();
   std::ofstream out(logPath);
   if (!out) {
