@@ -7,7 +7,7 @@
 #include <array>
 #include <atomic>
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
 #include <chrono>
 #endif
 namespace baltazar::core {
@@ -103,7 +103,7 @@ public:
         doneFlags[doneJob.value()._id] = true;
         numberOfTasksDone++;
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
         doneJob.value()._syncedTimePoint = std::chrono::steady_clock::now();
 
         m_profiler.logJob(doneJob.value());
@@ -134,17 +134,17 @@ public:
       threadPool::ThreadPool<NUMBER_OF_THREADS, TASK_BUFFER_SIZE> &tPool,
       std::atomic<bool> &stopFlag, size_t n,
       ICoreProfiler *profiler = nullptr) {
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
     auto startRunTimePoint = std::chrono::steady_clock::now();
 #endif
     for (int iter = 0; iter < n; iter++) {
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
       auto startTimePoint = std::chrono::steady_clock::now();
 #endif
 
       runNodeListParallelOnce(nodes, tPool, stopFlag);
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
       auto endTimePoint = std::chrono::steady_clock::now();
 
       m_profiler.logWave(
@@ -156,7 +156,7 @@ public:
         break;
       }
     }
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
     auto endRunTimePoint = std::chrono::steady_clock::now();
     m_profiler.logRun(std::chrono::duration_cast<microsecs>(endRunTimePoint -
                                                             startRunTimePoint));
@@ -180,17 +180,17 @@ public:
       dag::NodeList<NUM_OF_NODES> &nodes,
       threadPool::ThreadPool<NUMBER_OF_THREADS, TASK_BUFFER_SIZE> &tPool,
       std::atomic<bool> &stopFlag, ICoreProfiler *profiler = nullptr) {
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
     auto startRunTimePoint = std::chrono::steady_clock::now();
 #endif
     while (!stopFlag) {
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
       auto startTimePoint = std::chrono::steady_clock::now();
 #endif
 
       runNodeListParallelOnce(nodes, tPool, stopFlag);
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
       auto endTimePoint = std::chrono::steady_clock::now();
 
       m_profiler.logWave(
@@ -202,7 +202,7 @@ public:
         break;
       }
     }
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
     auto endRunTimePoint = std::chrono::steady_clock::now();
     m_profiler.logRun(std::chrono::duration_cast<microsecs>(endRunTimePoint -
                                                             startRunTimePoint));

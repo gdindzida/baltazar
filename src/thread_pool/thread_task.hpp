@@ -3,7 +3,7 @@
 
 #include <cstddef>
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
 #include <chrono>
 #endif
 
@@ -83,7 +83,7 @@ struct ThreadJob {
   IThreadTask *_task;
   size_t _id;
   bool _shouldSyncWhenDone;
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
   std::chrono::steady_clock::time_point _scheduledTimePoint;
   std::chrono::steady_clock::time_point _startedTimePoint;
   std::chrono::steady_clock::time_point _endedTimePoint;
