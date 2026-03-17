@@ -21,6 +21,19 @@ TODO
 
 ## Contributing
 
+### Branching
+
+Recommended Branch Prefixes:
+
+Prefix	Use For
+feature/	New features
+fix/	Bug fixes
+hotfix/	Critical production fixes
+chore/	Routine tasks, maintenance
+docs/	Documentation updates
+refactor/	Code restructuring
+test/	Adding/modifying tests
+
 ### How to build, run & debug
 
 #### Setup
