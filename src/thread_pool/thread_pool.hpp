@@ -64,7 +64,7 @@ public:
           m_numberOfRunningTasks++;
           lock.unlock();
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
           std::cout << "[Thread" << i << "] "
                     << "Thread " << i << " has resources."
                     << "\n";
@@ -73,14 +73,14 @@ public:
                     << "Running a task = " << task->getIdentifier() << "\n";
 #endif
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
           job._startedTimePoint = std::chrono::steady_clock::now();
           job._threadId = static_cast<size_t>(i);
 #endif
 
           task->run();
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
           job._endedTimePoint = std::chrono::steady_clock::now();
 #endif
 
@@ -93,7 +93,7 @@ public:
 
             m_finishTaskCv.notify_all();
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
             std::cout << "[Thread" << i << "] "
                       << "Subbmiting task for sync = " << task->getIdentifier()
                       << "\n";
@@ -105,7 +105,7 @@ public:
             m_finishTaskCv.notify_all();
             m_popedTaskCv.notify_one();
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
             std::cout << "[Thread" << i << "] "
                       << "Discard task after finishing = "
                       << task->getIdentifier() << "\n";
@@ -151,7 +151,7 @@ public:
       return false;
     }
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
     job._scheduledTimePoint = std::chrono::steady_clock::now();
 #endif
 
@@ -161,7 +161,7 @@ public:
 
     m_numberOfTasks++;
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
     std::cout << "Scheduling task " << job._task->getIdentifier() << "\n";
 #endif
 
@@ -189,7 +189,7 @@ public:
       return false;
     }
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
     job._scheduledTimePoint = std::chrono::steady_clock::now();
 #endif
 
@@ -197,7 +197,7 @@ public:
     bool success = m_scheduledJobs.push(job);
     assert(success && "Fatal error: mutex is locked twice.");
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
     std::cout << "Scheduling task " << job._task->getIdentifier() << "\n";
 #endif
 
@@ -225,7 +225,7 @@ public:
     assert(job._task != nullptr &&
            "Fatal error: Null pointer pushed to done tasks.");
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
     std::cout << "Reporting done task " << job._task->getIdentifier() << "\n";
 #endif
 
@@ -255,7 +255,7 @@ public:
     assert(job._task != nullptr &&
            "Fatal error: Null pointer pushed to done tasks.");
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
     std::cout << "Reporting done task " << job._task->getIdentifier() << "\n";
 #endif
 
@@ -287,7 +287,7 @@ public:
     std::unique_lock lock(m_mtx);
     m_stop = true;
 
-#ifdef DEBUGLOG
+#ifdef BALTAZAR_DEBUGLOG
     std::cout << "Shutting down..."
               << "\n";
     std::cout << "Number of tasks = " << m_scheduledJobs.size() << "\n";

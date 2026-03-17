@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <fstream>
 
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
 #include <iostream>
 #endif
 
@@ -33,10 +33,10 @@ using microsecs = std::chrono::microseconds;
  * @param ofs Output stream.
  * @param job Completed thread job.
  *
- * @note Only active when PROFILELOG is enabled.
+ * @note Only active when BALTAZAR_PROFILELOG is enabled.
  */
 inline void logJobFunction(std::ofstream &ofs, threadPool::ThreadJob &job) {
-#ifdef PROFILELOG
+#ifdef BALTAZAR_PROFILELOG
   auto scheduledTime = std::chrono::duration_cast<microsecs>(
       job._startedTimePoint - job._scheduledTimePoint);
   auto runningTime = std::chrono::duration_cast<microsecs>(
